@@ -1,31 +1,30 @@
 #include <iostream>
 #include <iomanip>
 #include <cstdint>
-#include <cstring>
+#include <string_view>
 #include "../../util/CRC16.h"
-
+using namespace std::literals; //cppreference
 int main()
 {
-    const char* test = "123456789";
-    const std::size_t len = std::strlen(test);
+    std::string_view test = "123456789"sv;
 
     CCRC16 crc;
 
     crc.reset();
-    crc.update(test, len);
+    crc.update(test.data(), test.size());
 
     uint16_t result = crc.value();
     uint16_t raw = crc.no_inversion();
 
-    std::cout << "Input: " << test << "\n";
+    std::cout << "Input: " << test << std::endl;
 
     std::cout << "CRC (inverted): 0x"
               << std::hex << std::uppercase << std::setw(4)
-              << std::setfill('0') << result << "\n";
+              << std::setfill('0') << result << std::endl;
 
     std::cout << "CRC (raw):      0x"
               << std::hex << std::uppercase << std::setw(4)
-              << std::setfill('0') << raw << "\n";
+              << std::setfill('0') << raw << std::endl;
 
     return 0;
 }
