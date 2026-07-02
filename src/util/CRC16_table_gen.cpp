@@ -1,7 +1,7 @@
 /*
 * CRC16_table_gen.cpp
 * Author: Peter Adam Homolya
-* Purpose: creates the table for CRC16.h
+* Purpose: creates the table for CRC16.cpp
 * SPDX-License-Identifier: <TODO>
 */
 
