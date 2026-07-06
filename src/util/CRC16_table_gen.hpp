@@ -4,7 +4,7 @@
 * Purpose: creates the table for CRC16.cpp
 * SPDX-License-Identifier: <TODO>
 */
-
+#pragma once
 #include <cstdint>
 
 namespace{
