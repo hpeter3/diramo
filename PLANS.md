@@ -42,3 +42,10 @@
   - MSC stream data 
 - info (unknown)
   -  "an arbitrary number of bytes encoding a text string using UTF-8 (ISO/IEC 10646 [3]). No fixed purpose is defined for this string, however it is envisaged that the value may be displayed by a DRM Modulator. This could be used for any purpose, for example to identify the DRM Multiplex or the DRM Multiplexer providing the MDI Packets being processed or to provide warnings, additional information, statistics, etc."
+
+# Multimedia Object Transfer (MOT)
+- TODO!
+- ETSI EN 301 234
+- ETSI TS 101 499
+## MOT SlideShow
+## MOT Text
