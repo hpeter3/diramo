@@ -2,7 +2,7 @@
 #include <iomanip>
 #include <cstdint>
 #include <string_view>
-#include "../../util/CRC16.h"
+#include "util/CRC16.cpp"
 using namespace std::literals; //cppreference
 int main()
 {

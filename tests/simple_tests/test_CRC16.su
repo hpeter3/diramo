@@ -1,0 +1,22 @@
+/usr/include/c++/15.2.1/bits/ios_base.h:86:3:constexpr std::_Ios_Fmtflags std::operator&(_Ios_Fmtflags, _Ios_Fmtflags)	16	static
+/usr/include/c++/15.2.1/bits/ios_base.h:91:3:constexpr std::_Ios_Fmtflags std::operator|(_Ios_Fmtflags, _Ios_Fmtflags)	16	static
+/usr/include/c++/15.2.1/bits/ios_base.h:101:3:constexpr std::_Ios_Fmtflags std::operator~(_Ios_Fmtflags)	16	static
+/usr/include/c++/15.2.1/bits/ios_base.h:106:3:constexpr const std::_Ios_Fmtflags& std::operator|=(_Ios_Fmtflags&, _Ios_Fmtflags)	32	static
+/usr/include/c++/15.2.1/bits/ios_base.h:111:3:constexpr const std::_Ios_Fmtflags& std::operator&=(_Ios_Fmtflags&, _Ios_Fmtflags)	32	static
+/usr/include/c++/15.2.1/bits/ios_base.h:721:5:std::ios_base::fmtflags std::ios_base::setf(fmtflags)	48	static
+/usr/include/c++/15.2.1/bits/ios_base.h:738:5:std::ios_base::fmtflags std::ios_base::setf(fmtflags, fmtflags)	48	static
+/usr/include/c++/15.2.1/bits/ios_base.h:1036:3:std::ios_base& std::uppercase(ios_base&)	32	static
+/usr/include/c++/15.2.1/bits/ios_base.h:1102:3:std::ios_base& std::hex(ios_base&)	32	static
+/usr/include/c++/15.2.1/iomanip:237:3:std::_Setw std::setw(int)	16	static
+src/util/CRC16.h:28:12:uint16_t CCRC16::value() const	16	static
+src/util/CRC16.h:44:12:uint16_t CCRC16::no_inversion() const	16	static
+src/util/CRC16.cpp:45:6:void CCRC16::reset()	16	static
+src/util/CRC16.cpp:49:6:void CCRC16::update(uint8_t)	64	static
+src/util/CRC16.cpp:54:6:void CCRC16::update(const void*, std::size_t)	64	static
+src/util/CRC16.cpp:63:10:static uint16_t CCRC16::compute(const void*, std::size_t)	48	static
+tests/simple_tests/test_CRC16.cpp:7:5:int main()	80	static
+/usr/include/c++/15.2.1/string_view:293:7:constexpr const std::basic_string_view<_CharT, _Traits>::value_type* std::basic_string_view<_CharT, _Traits>::data() const [with _CharT = char; _Traits = std::char_traits<char>]	16	static
+/usr/include/c++/15.2.1/string_view:233:7:constexpr std::basic_string_view<_CharT, _Traits>::size_type std::basic_string_view<_CharT, _Traits>::size() const [with _CharT = char; _Traits = std::char_traits<char>]	16	static
+/usr/include/c++/15.2.1/array:216:7:constexpr const std::array<_Tp, _Nm>::value_type& std::array<_Tp, _Nm>::operator[](size_type) const [with _Tp = short unsigned int; long unsigned int _Nm = 256]	48	static
+/usr/include/c++/15.2.1/string_view:767:5:std::basic_ostream<_CharT, _Traits>& std::operator<<(basic_ostream<_CharT, _Traits>&, basic_string_view<_CharT, _Traits>) [with _CharT = char; _Traits = char_traits<char>]	64	static
+/usr/include/c++/15.2.1/iomanip:175:5:std::_Setfill<_CharT> std::setfill(_CharT) [with _CharT = char]	16	static
