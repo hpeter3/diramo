@@ -67,3 +67,7 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+*su
+tests/simple_tests/test_CRC16
+tests/simple_tests/test_CRC16.su
