@@ -42,6 +42,7 @@
   - MSC stream data 
 - info (unknown)
   -  "an arbitrary number of bytes encoding a text string using UTF-8 (ISO/IEC 10646 [3]). No fixed purpose is defined for this string, however it is envisaged that the value may be displayed by a DRM Modulator. This could be used for any purpose, for example to identify the DRM Multiplex or the DRM Multiplexer providing the MDI Packets being processed or to provide warnings, additional information, statistics, etc."
+  -  We can place statistics here as JSON perhaps
 
 # Multimedia Object Transfer (MOT)
 - TODO!
@@ -49,3 +50,21 @@
 - ETSI TS 101 499
 ## MOT SlideShow
 ## MOT Text
+
+# DRM Time
+- TODO!
+- ETSI TS 102 820
+- "DRM Time" implementation
+- std::chrono
+  - std::chrono::gps_clock
+  - std::chrono::system_clock
+  - maybe: https://en.cppreference.com/c/chrono/timespec
+  - create similar implentation as gps_clock --> DRM Clock
+  - 400 ms --> 3x400 ms Superframe 
+
+# MDI Mux
+- TODO!
+- MDI Inputs
+  - get str0-3 from MDI input --> MDI Mux ---> TX with those str0-3 with other TAG items from MDI Mux
+- create .pcap dumps as well
+- a "DRM FAC,SDC + MSC" class, mux or something similar: actual implementations (not just the TAGs!) 
