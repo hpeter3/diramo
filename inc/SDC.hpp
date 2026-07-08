@@ -1,38 +1,145 @@
-#pragma once
+/*
+ * SDC.hpp
+ * Author: Peter Adam Homolya
+ *  Purpose: Representation of SDC (ETSI ES 201 980 V4.3.1)
+ * SPDX-License-Identifier: <TODO>
+*/
 
-class SDC {
-public:
+#pragma once
+#include <cstdint>
+#include <vector>
+struct SDC {
     //AFS_index,    // 4 bits
     //data_field,   // n bytes
     //CRC,          //16 bits --> CRC16-CCIT
     //padding       //k bits
+    /*
+    On padding see: ETSI ES 201 980 6.4.2 end:
+      "The padding field contains 0 bits to 7 bits to complete the transmission super frame. The value of k depends on the
+      robustness mode, SDC mode and spectrum occupancy. The padding bits shall be set to zero. These bits shall be ignored
+      by the receiver."
+    TODO!
+    */
+    
+    
+    std::uint8_t AFSIndex;
+    std::vector<std::uint8_t> data;
+    std::uint16_t crc;
+    
+    // ETSI ES 201 980 6.4.2
+    // Table 21: Length of SDC data field
+    // TODO: Maybe enum classes like:
+    // enum class RobustnessMode (only A,B,C,D)
+    // enum class SDCMode (0 or 1)
+    // enum class SpectrumOccupancy (0,1,2,3,4,5)
+    // constexpr DataFieldLUT [4][2][6]
+    
+    enum class DataFieldLength : std::uint8_t {
+        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_0 = 37,
+        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_1 = 43,
+        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_2 = 85,
+        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_3 = 97,
+        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_4 = 184,
+        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_5 = 207,
 
-    // ES 201 980 6.4.2
-    //TODO
-    enum : {
-        RobustnessMode_A_SDCMode_0_Spectrum_Occupancy_0 = 37,
-        RobustnessMode_A_SDCMode_0_Spectrum_Occupancy_1 = 43,
-        RobustnessMode_A_SDCMode_0_Spectrum_Occupancy_2 = 85,
-        RobustnessMode_A_SDCMode_0_Spectrum_Occupancy_3 = 97,
-        RobustnessMode_A_SDCMode_0_Spectrum_Occupancy_4 = 184,
-        RobustnessMode_A_SDCMode_0_Spectrum_Occupancy_5 = 207,
-        RobustnessMode_A_SDCMode_1_Spectrum_Occupancy_0 = 17,
-        RobustnessMode_A_SDCMode_1_Spectrum_Occupancy_1 = 20,
-        RobustnessMode_A_SDCMode_1_Spectrum_Occupancy_2 = 41,      RobustnessMode_A_SDCMode_1_Spectrum_Occupancy_3 = 47,
-        RobustnessMode_A_SDCMode_1_Spectrum_Occupancy_4 = 91,
-        RobustnessMode_A_SDCMode_1_Spectrum_Occupancy_5 = 102,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_0 = 37,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_1 = 37,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_2 = 37,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_3 = 37,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_4 = 37,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_5 = 37,
-        RobustnessMode_B_SDCMode_1_Spectrum_Occupancy_0 = 37,
-        RobustnessMode_B_SDCMode_1_Spectrum_Occupancy_1 = 37,
-        RobustnessMode_B_SDCMode_1_Spectrum_Occupancy_2 = 37,
-        RobustnessMode_B_SDCMode_1_Spectrum_Occupancy_3 = 37,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_4 = 37,
-        RobustnessMode_B_SDCMode_0_Spectrum_Occupancy_5 = 37,
+        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_0 = 17,
+        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_1 = 20,
+        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_2 = 41,         
+        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_3 = 47,
+        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_4 = 91,
+        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_5 = 102,
 
-    }DataFieldLength;
+        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_0 = 28,
+        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_1 = 33,
+        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_2 = 66,
+        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_3 = 76,
+        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_4 = 143,
+        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_5 = 161,
+
+        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_0 = 13,
+        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_1 = 15,
+        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_2 = 32,
+        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_3 = 37,
+        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_4 = 70,
+        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_5 = 79,
+
+        RobustnessMode_C_SDCMode_0_SpectrumOccupancy_3 = 68,
+        RobustnessMode_C_SDCMode_0_SpectrumOccupancy_5 = 147,
+
+        RobustnessMode_C_SDCMode_1_SpectrumOccupancy_3 = 32,
+        RobustnessMode_C_SDCMode_1_SpectrumOccupancy_5 = 72,
+
+        RobustnessMode_D_SDCMode_0_SpectrumOccupancy_3 = 33,
+        RobustnessMode_D_SDCMode_0_SpectrumOccupancy_5 = 78,
+
+        RobustnessMode_D_SDCMode_1_SpectrumOccupancy_3 = 15,
+        RobustnessMode_D_SDCMode_1_SpectrumOccupancy_5 = 38,
+
+        // DRM Mode E
+        // RobustnessMode_E_SDCMode_0_SpectrumOccupancy_0 = 113,
+        // RobustnessMode_E_SDCMode_1_SpectrumOccupancy_0 = 55
+    };
+
+};
+
+struct SDCDataEntity{
+  // ETSI ES 201 980 6.4.3.0 - 6.4.3.16.2
+
+    enum class VersionMechanism : std::uint8_t {
+        Reconfiguration,
+        List,
+        Unique
+    };
+
+    enum class Type : std::uint8_t {
+        MultiplexDescription                = 0,    // 6.4.3.1
+        Label                               = 1,    // 6.4.3.2
+        ConditionalAccess                   = 2,    // 6.4.3.3
+        MFNInformation                      = 3,    // 6.4.3.4 AFS: Multiple frequency network information
+        ScheduleDefinition                  = 4,    // 6.4.3.5 AFS: Schedule definition
+        ApplicationInformation              = 5,    // 6.4.3.6
+        AnnouncementSupportAndSwitching     = 6,    // 6.4.3.7
+        RegionDefinition                    = 7,    // 6.4.3.8 AFS: Region definition
+        TimeAndDate                         = 8,    // 6.4.3.9
+        AudioInformation                    = 9,    // 6.4.3.10
+        FACChannelParameters                = 10,    // 6.4.3.11
+        OtherServices                       = 11,    // 6.4.3.12
+        LanguageAndCountry                  = 12,    // 6.4.3.13
+        DetailedRegionDefinition            = 13,    // 6.4.3.14
+        PacketStreamFECParameters           = 14,    // 6.4.3.15
+        Extension                           = 15    // 6.4.3.16
+    };
+
+
+    struct Header {
+        std::uint8_t bodyLength;    // 7 bits
+        bool versionFlag;           // 1 bit
+        Type type;                  // 4 bits
+    };
+
+
+    Header header;
+    std::vector<std::uint8_t> body;
+
+};
+
+// The next few structs will be the 16 Types from 6.4.3.1 to 6.4.3.16
+struct MultiplexDescription {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.1 Multiplex description data entity - type 0
+
+
+    // hmm I need to review this
+    // struct or something else
+    struct StreamDescription {
+        std::uint16_t dataLengthPartA; // 12 bits
+        std::uint16_t dataLengthPartB; // 12 bits
+    };
+
+    std::uint8_t protectionLevelPartA; // 2 bits
+    std::uint8_t protectionLevelPartB; // 2 bits
+
+    StreamDescription stream[4]; // 1 + 3 optional streams
+
+    std::uint8_t numberOfStreams; // 1..4
 };
