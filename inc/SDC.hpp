@@ -8,6 +8,8 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include <string>
+
 struct SDC {
     //AFS_index,    // 4 bits
     //data_field,   // n bytes
@@ -143,3 +145,64 @@ struct MultiplexDescription {
 
     std::uint8_t numberOfStreams; // 1..4
 };
+
+struct Label {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.2 Label data entity - type 1
+
+    enum class TextDirection : std::uint8_t {
+        LeftToRight, // default
+        RightToLeft
+    };
+
+    /*
+     * TODO!
+     * Maybe TextControl could go here as well
+    */
+
+    //"this field contains the short Id
+    // that relates the information to the Service Id provided by the FAC."
+    std::uint8_t shortId;       // 2 bits (0..3)
+    std::uint8_t rfu;           // 2 bits, should always be zero.
+    std::string label;          // variable length up to 64 bytes, UTF-8, at least one displayable character, max 16
+};
+
+struct ConditionalAccess {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.3 Conditional access parameters data entity - type 2
+
+    std::uint8_t shortId;       // 2 bits
+
+    /*
+     * Audio CA flag: this 1-bit flag indicates whether the conditional access parameters refer to an audio stream as follows:
+     * 0: Parameters do not refer to an audio stream.
+     * 1: Parameters refer to an audio stream.
+     * NOTE 1: In case of a data service this flag will be 0.
+    */
+    bool audioCA;
+
+    /*
+     * Data CA flag: this 1-bit flag indicates whether the conditional access parameters refer to a data stream/sub-stream as follows:
+     * 0: Parameters do not refer to a data stream/sub-stream.
+     * 1: Parameters refer to a data stream/sub-stream.
+     * NOTE 2: In case of an audio service that does not have a data stream/sub-stream this flag will be 0.
+     * NOTE 3: In case of an audio service with data stream(s)/sub-stream(s) all use the same CA system.
+    */
+    bool dataCA;
+    std::vector<std::uint8_t> systemSpecificInformation;
+};
+
+//TODO!
+struct MFNInformation {};
+struct ScheduleDefinition {};
+struct ApplicationInformation {};
+struct AnnouncementSupportAndSwitching {};
+struct RegionDefinition {};
+struct TimeAndDate {};
+struct AudioInformation {};
+struct FACChannelParameters {};
+struct OtherServices {};
+struct LanguageAndCountry {};
+struct DetailedRegionDefinition {};
+struct PacketStreamFECParameters {};
+struct Extension {};
