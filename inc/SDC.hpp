@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <vector>
 #include <string>
+#include <optional>
 
 struct SDC {
     //AFS_index,    // 4 bits
@@ -193,8 +194,93 @@ struct ConditionalAccess {
 };
 
 //TODO!
-struct MFNInformation {};
-struct ScheduleDefinition {};
+struct MFNInformation {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.4 Alternative frequency signalling: Multiple frequency network information data entity - type 3
+
+    // NOTE: Table 22: Type 3 flag combinations
+    bool synchronousMultiplex; // 0: mux i snot synchronous, 1: mux is synchronous
+    bool enhancementLayer; // 0: base layer, 1: enchancement layer
+    bool serviceRestriction;
+
+    bool regionScheduleRestriction;
+
+    struct ServiceRestriction {
+        // Bit i corresponds to Short Id i.
+        // (Bit 3 is MSB, Bit 0 is LSB.)
+        std::uint8_t shortIdFlags;    // lower 4 bits used
+    };
+
+    std::optional<ServiceRestriction> services;
+
+    // Present only when regionScheduleRestriction is true.
+    struct RegionSchedule {
+        // 0 = unspecified
+        // 1 to 15 = valid Region Id
+        std::uint8_t regionId;
+
+        // 0 = unspecified
+        // 1 to 15 = valid Schedule Id
+        std::uint8_t scheduleId;
+    };
+
+    std::optional<RegionSchedule> regionSchedule;
+
+    struct Frequency {
+        enum class Multiplier : std::uint8_t {
+            x1,
+            x10
+        };
+
+        Multiplier multiplier;
+
+        // frequency in kHz.
+        // Serializer converts to/from the 15-bit coded value.
+        std::uint32_t frequencykHz;
+
+        //rfa (if present)!
+    };
+
+    // ETSI: 1 to 16 entries!!
+    std::vector<Frequency> frequencies;
+
+};
+
+struct ScheduleDefinition {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.5 Alternative frequency signalling:
+    // Schedule definition data entity - type 4
+
+    // 1 to 15 (0 is reserved for "unspecified")
+    std::uint8_t scheduleId;
+
+
+    /* Day Code: this field indicates which days the frequency schedule (the following Start Time and Duration) applies to.
+     * The msb indicates Monday, the lsb Sunday. Between one and seven bits may be set to 1.
+     *
+     * Bit mask of days on which the schedule applies.
+     *
+     * Bit 6 (MSB): Monday
+     * Bit 5: Tuesday
+     * Bit 4: Wednesday
+     * Bit 3: Thursday
+     * Bit 2: Friday
+     * Bit 1: Saturday
+     * Bit 0 (LSB): Sunday
+     *
+     * At least one bit shall be set.
+    */
+    std::uint8_t dayCode;
+
+    // Minutes since midnight UTC.
+    // Valid range: 0-1439.
+    std::uint16_t startTime;
+
+    // Duration in minutes.
+    // Valid range: 1-16383.
+    std::uint16_t duration;
+};
+
 struct ApplicationInformation {};
 struct AnnouncementSupportAndSwitching {};
 struct RegionDefinition {};
