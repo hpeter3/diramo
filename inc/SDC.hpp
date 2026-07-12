@@ -1,7 +1,7 @@
 /*
  * SDC.hpp
  * Author: Peter Adam Homolya
- *  Purpose: Representation of SDC (ETSI ES 201 980 V4.3.1)
+ * Purpose: Representation of SDC (ETSI ES 201 980 V4.3.1)
  * SPDX-License-Identifier: <TODO>
 */
 
@@ -10,6 +10,11 @@
 #include <vector>
 #include <string>
 #include <optional>
+
+// TODO: names might be too descriptive:
+// ScheduleDefinition could be just Type4 or something like that
+
+//TODO: namespace this whole thing?
 
 struct SDC {
     //AFS_index,    // 4 bits
@@ -36,7 +41,9 @@ struct SDC {
     // enum class SDCMode (0 or 1)
     // enum class SpectrumOccupancy (0,1,2,3,4,5)
     // constexpr DataFieldLUT [4][2][6]
-    
+
+    //or just a matrix :^)
+
     enum class DataFieldLength : std::uint8_t {
         RobustnessMode_A_SDCMode_0_SpectrumOccupancy_0 = 37,
         RobustnessMode_A_SDCMode_0_SpectrumOccupancy_1 = 43,
@@ -281,14 +288,150 @@ struct ScheduleDefinition {
     std::uint16_t duration;
 };
 
-struct ApplicationInformation {};
-struct AnnouncementSupportAndSwitching {};
-struct RegionDefinition {};
-struct TimeAndDate {};
-struct AudioInformation {};
+struct ApplicationInformation {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.6 Application information data entity - type 5
+
+    enum class PacketMode : std::uint8_t {
+        Synchronous = 0,
+        Packet      = 1
+    };
+
+    enum class DataUnitIndicator : std::uint8_t {
+        SinglePackets = 0,
+        DataUnits     = 1
+    };
+
+    struct StreamDescriptor {
+        bool enhancementFlag = false;
+        std::uint8_t applicationDomain = 0;   // 3 bits
+    };
+
+    struct PacketDescriptor {
+        DataUnitIndicator dataUnitIndicator = DataUnitIndicator::SinglePackets;
+        std::uint8_t packetId = 0;             // 2 bits
+        bool enhancementFlag = false;
+        std::uint8_t applicationDomain = 0;    // 3 bits -> ETSI TS 101 968 4.3.1
+        std::uint8_t packetLength = 0;         // 1-255
+    };
+
+    std::uint8_t shortId = 0;                  // 2 bits
+    std::uint8_t streamId = 0;                 // 2 bits
+
+    PacketMode packetMode = PacketMode::Synchronous;
+
+    StreamDescriptor streamDescriptor;
+    PacketDescriptor packetDescriptor;
+
+    std::vector<std::uint8_t> applicationData;
+
+};
+
+struct AnnouncementSupportAndSwitching {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.7 Announcement support and switching data entity - type 6
+
+    enum class AnnouncementType : std::uint8_t {
+        Travel              = 0,
+        NewsFlash           = 1,
+        WeatherFlash        = 2,
+        WarningAlarm        = 3,
+        WarningAlarmTest    = 4,
+        Reserved5           = 5,
+        Reserved6           = 6,
+        Reserved7           = 7,
+        Reserved8           = 8,
+        Reserved9           = 9
+    };
+
+    std::uint8_t shortIdFlags = 0;
+    bool otherService = false;
+    std::uint8_t shortIdOrAnnouncementId = 0;
+    std::uint16_t supportFlags = 0;
+    std::uint16_t switchingFlags = 0;
+
+    // TODO: verifying that this is correct or not
+    // static constexpr vs const here
+    /*
+    static constexpr uint16_t Travel           = 1u << 0;
+    static constexpr uint16_t NewsFlash        = 1u << 1;
+    static constexpr uint16_t WeatherFlash     = 1u << 2;
+    static constexpr uint16_t WarningAlarm     = 1u << 3;
+    static constexpr uint16_t WarningAlarmTest = 1u << 4;
+
+    bool supports(AnnouncementType type) const {
+        return supportFlags & (1u << static_cast<uint8_t>(type));
+    }
+
+    bool active(AnnouncementType type) const {
+        return switchingFlags & (1u << static_cast<uint8_t>(type));
+    }
+    */
+};
+struct RegionDefinition {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.8 Alternative frequency signalling: Region definition data entity - type 7
+
+};
+struct TimeAndDate {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.9 Time and date information data entity - type 8
+
+    std::uint32_t mjd = 0;              // Modified Julian Date (17 bits) :^)
+    std::uint8_t utcHour = 0;           // 0-23, duh
+    std::uint8_t utcMinute = 0;         // 0-59
+    bool hasLocalTimeOffset = false;    // Optional Local Time Offset
+    bool localTimeOffsetNegative = false;
+    std::uint8_t localTimeOffsetValue = 0;
+    std::uint8_t rfu = 0; // 2bits
+
+    // returns the offset in minutes
+    // +1:30 = 90 (or should be at least :D)
+    int localTimeOffsetMinutes() const {
+        if (!hasLocalTimeOffset)
+            return 0;
+
+        int minutes = static_cast<int>(localTimeOffsetValue) * 30;
+        return localTimeOffsetNegative ? -minutes : minutes;
+    }
+
+
+    bool isValid() const {
+        return utcHour < 24 && utcMinute < 60 &&mjd <= 131071; // 17-bit maximum
+    }
+
+};
+struct AudioInformation {
+    // ETSI ES 201 980 V4.3.1
+    //6.4.3.10 Audio information data entity - type 9
+
+    // This one's going to be tricky since we aren't using this
+    // at least for now
+};
 struct FACChannelParameters {};
 struct OtherServices {};
-struct LanguageAndCountry {};
+struct LanguageAndCountry {
+    // ETSI ES 201 980 V4.3.1
+
+    //6.4.3.13 Language and country data entity - type 12
+    std::uint8_t shortId = 0;
+    std::uint8_t rfu = 0;
+
+    // ISO 639-2
+    // like: "hun", "eng"
+    // Unspecified: "---"
+    std::string languageCode; // 24 bits, don't care about it for now :)
+
+    // ISO 3166
+    // like: "hu", "gb"
+    // Unspecified: "--"
+    std::string countryCode; // 16 bits
+
+    bool isValid() const {
+        return languageCode.size() == 3 &&countryCode.size() == 2;
+    }
+
+};
 struct DetailedRegionDefinition {};
 struct PacketStreamFECParameters {};
 struct Extension {};
