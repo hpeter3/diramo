@@ -158,20 +158,21 @@ struct Label {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.2 Label data entity - type 1
 
-    enum class TextDirection : std::uint8_t {
-        LeftToRight, // default
-        RightToLeft
+    // clause 6.7.2
+    struct TextControl {
+        enum class BaseDirection : std::uint8_t {
+            LeftToRight,
+            RightToLeft
+        };
+
+        bool bidi                   = false;
+        BaseDirection baseDirection = BaseDirection::LeftToRight;
+        bool contextual             = false;
+        bool combining              = false;
     };
 
-    /*
-     * TODO!
-     * Maybe TextControl could go here as well
-    */
-
-    //"this field contains the short Id
-    // that relates the information to the Service Id provided by the FAC."
-    std::uint8_t shortId;       // 2 bits (0..3)
-    std::uint8_t rfu;           // 2 bits, should always be zero.
+    std::uint8_t shortId    = 0;
+    std::uint8_t rfu        = 0;
     std::string label;          // variable length up to 64 bytes, UTF-8, at least one displayable character, max 16
 };
 
@@ -179,24 +180,9 @@ struct ConditionalAccess {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.3 Conditional access parameters data entity - type 2
 
-    std::uint8_t shortId;       // 2 bits
-
-    /*
-     * Audio CA flag: this 1-bit flag indicates whether the conditional access parameters refer to an audio stream as follows:
-     * 0: Parameters do not refer to an audio stream.
-     * 1: Parameters refer to an audio stream.
-     * NOTE 1: In case of a data service this flag will be 0.
-    */
-    bool audioCA;
-
-    /*
-     * Data CA flag: this 1-bit flag indicates whether the conditional access parameters refer to a data stream/sub-stream as follows:
-     * 0: Parameters do not refer to a data stream/sub-stream.
-     * 1: Parameters refer to a data stream/sub-stream.
-     * NOTE 2: In case of an audio service that does not have a data stream/sub-stream this flag will be 0.
-     * NOTE 3: In case of an audio service with data stream(s)/sub-stream(s) all use the same CA system.
-    */
-    bool dataCA;
+    std::uint8_t shortId    = 0;       // 2 bits
+    bool audioCA            = false;
+    bool dataCA             = false;
     std::vector<std::uint8_t> systemSpecificInformation;
 };
 
@@ -213,8 +199,6 @@ struct MFNInformation {
     bool regionScheduleRestriction;
 
     struct ServiceRestriction {
-        // Bit i corresponds to Short Id i.
-        // (Bit 3 is MSB, Bit 0 is LSB.)
         std::uint8_t shortIdFlags;    // lower 4 bits used
     };
 
@@ -277,15 +261,15 @@ struct ScheduleDefinition {
      *
      * At least one bit shall be set.
     */
-    std::uint8_t dayCode;
+    std::uint8_t dayCode = 0;
 
     // Minutes since midnight UTC.
     // Valid range: 0-1439.
-    std::uint16_t startTime;
+    std::uint16_t startTime = 0;
 
     // Duration in minutes.
     // Valid range: 1-16383.
-    std::uint16_t duration;
+    std::uint16_t duration = 1;
 };
 
 struct ApplicationInformation {
@@ -309,10 +293,10 @@ struct ApplicationInformation {
 
     struct PacketDescriptor {
         DataUnitIndicator dataUnitIndicator = DataUnitIndicator::SinglePackets;
-        std::uint8_t packetId = 0;             // 2 bits
-        bool enhancementFlag = false;
-        std::uint8_t applicationDomain = 0;    // 3 bits -> ETSI TS 101 968 4.3.1
-        std::uint8_t packetLength = 0;         // 1-255
+        std::uint8_t packetId           = 0;        // 2 bits
+        bool enhancementFlag            = false;
+        std::uint8_t applicationDomain  = 0;        // 3 bits -> ETSI TS 101 968 4.3.1
+        std::uint8_t packetLength       = 1;        // 1-255
     };
 
     std::uint8_t shortId = 0;                  // 2 bits
@@ -344,11 +328,11 @@ struct AnnouncementSupportAndSwitching {
         Reserved9           = 9
     };
 
-    std::uint8_t shortIdFlags = 0;
-    bool otherService = false;
-    std::uint8_t shortIdOrAnnouncementId = 0;
-    std::uint16_t supportFlags = 0;
-    std::uint16_t switchingFlags = 0;
+    std::uint8_t shortIdFlags               = 0;
+    bool otherService                       = false;
+    std::uint8_t shortIdOrAnnouncementId    = 0;
+    std::uint16_t supportFlags              = 0;
+    std::uint16_t switchingFlags            = 0;
 
     // TODO: verifying that this is correct or not
     // static constexpr vs const here
@@ -377,12 +361,12 @@ struct TimeAndDate {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.9 Time and date information data entity - type 8
 
-    std::uint32_t mjd = 0;              // Modified Julian Date (17 bits) :^)
-    std::uint8_t utcHour = 0;           // 0-23, duh
-    std::uint8_t utcMinute = 0;         // 0-59
-    bool hasLocalTimeOffset = false;    // Optional Local Time Offset
-    bool localTimeOffsetNegative = false;
-    std::uint8_t localTimeOffsetValue = 0;
+    std::uint32_t mjd                   = 0;        // Modified Julian Date (17 bits) :^)
+    std::uint8_t utcHour                = 0;        // 0-23, duh
+    std::uint8_t utcMinute              = 0;        // 0-59
+    bool hasLocalTimeOffset             = false;    // Optional Local Time Offset
+    bool localTimeOffsetNegative        = false;
+    std::uint8_t localTimeOffsetValue   = 0;
     std::uint8_t rfu = 0; // 2bits
 
     // returns the offset in minutes
@@ -408,12 +392,43 @@ struct AudioInformation {
     // This one's going to be tricky since we aren't using this
     // at least for now
 };
-struct FACChannelParameters {};
-struct OtherServices {};
-struct LanguageAndCountry {
+struct FACChannelParameters {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.11 FAC channel parameters data entity - type 10
+
+    //TODO:
+    // RobustnessMode + mscMode + spectrumOccupancy might be enums or a LUT instead, this is just a placeholder for now
+    /*
+    enum class RobustnessMode : std::uint8_t {
+        A,
+        B,
+        C,
+        D,
+        E
+    };*/
+    //RobustnessMode robustnessMode = RobustnessMode::A;
+
+    bool baseEnhancementFlag        = false;    // 1 bit
+    bool rmFlag                     = false;    // 1 bit
+    //std::uint8_t spectrumOccupancy  = 0;        // 3 bits
+    bool interleaverDepthFlag       = false;    // 1 bit
+    //std::uint8_t mscMode            = 0;        // 2 bits, this might be an enum later
+    std::uint8_t sdcMode            = 0;        // 1 bit
+    std::uint8_t numberOfServices   = 0;        // 4 bits
+    std::uint8_t rfa                = 0;        // 4 bits
+    std::uint8_t rfu                = 0;        // 1 bit
+
+};
+
+struct OtherServices {
     // ETSI ES 201 980 V4.3.1
 
+
+};
+struct LanguageAndCountry {
+    // ETSI ES 201 980 V4.3.1
     //6.4.3.13 Language and country data entity - type 12
+
     std::uint8_t shortId = 0;
     std::uint8_t rfu = 0;
 
@@ -432,6 +447,48 @@ struct LanguageAndCountry {
     }
 
 };
-struct DetailedRegionDefinition {};
-struct PacketStreamFECParameters {};
-struct Extension {};
+
+struct DetailedRegionDefinition {
+    // ETSI ES 201 980 V4.3.1
+
+
+    std::uint8_t regionId = 1;
+
+    struct Square {
+        std::uint8_t rfu                = 0;    // 1 bit, idk if a bool is a better choice here
+        std::int16_t latitude           = 0;    // might be negative!
+        std::int16_t longitude          = 0;    // same thing
+        std::uint16_t latitudeExtend    = 0;
+        std::uint16_t longitudeExtend   = 0;
+
+    };
+    std::vector<Square> squares;
+
+    //TODO, but might not be needed
+    /*
+    bool isValid() const {
+
+    }*/
+};
+
+struct PacketStreamFECParameters {
+    // ETSI ES 201 980 V4.3.1
+    // 6.4.3.15 Packet stream FEC parameters data entity - type 14
+
+    std::uint8_t streamId       = 0;    // 2 bits
+    std::uint8_t rfu            = 0;    // 2 bits
+    std::uint8_t R              = 1;    // 1-180
+    std::uint8_t C              = 1;    // 1-239
+    std::uint8_t packetLength   = 1;    // 1-255
+
+    // this might be useful in the future
+    bool isValid() const {
+        return streamId <= 3 && rfu == 0 && R >= 1 && R <= 180 && C >= 1 && C <= 239 && packetLength >= 1;
+    }
+};
+
+struct Extension {
+    // ETSI ES 201 980 V4.3.1
+
+
+};
