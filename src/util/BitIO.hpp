@@ -12,6 +12,9 @@
 #include <cstddef>
 #include <vector>
 #include <string_view>
+#include "LayoutHelper.hpp"
+
+
 
 class BitIO {
 public:
@@ -23,7 +26,7 @@ public:
 
 
 
-    //Write                             
+    //Write "stream" like              
     void writeBit(bool value); // bool since we only want 1 or 0                      
     void writeBits(std::uint64_t value, unsigned bitCount);
     void writeByte(std::uint8_t value);
@@ -32,7 +35,15 @@ public:
     void writeBytes(const std::vector<std::uint8_t>& data);
     void writeBytes(const char* data, std::size_t byteCount);  
 
+
+    // write as blocks/Fields
+    static void setField(std::uint64_t& tval, unsigned totalBits, LayoutHelper layout, std::uint64_t value);
+    static std::uint64_t getField(std::uint64_t sourceval, unsigned totalBits, LayoutHelper layout);
+    //void writeField(std::uint64_t value, unsigned bitCount);
+
+
     //TODO: Read
+    // signed read?
     // templates?
     
     void clear();
@@ -41,5 +52,16 @@ private:
     std::vector<std::uint8_t> buffer;
     std::uint8_t currentByte = 0;
     unsigned bitsUsed        = 0; 
+
+    // thanks VScode :^)
+    static constexpr std::uint64_t bitmask(unsigned bits) {
+        if(bits == 0)
+            return 0;
+        
+        if(bits == 64)
+            return UINT64_MAX;
+
+        return (1ULL << bits) - 1;
+    }
 };
 

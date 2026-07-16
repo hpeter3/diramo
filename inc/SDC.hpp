@@ -10,11 +10,17 @@
 #include <vector>
 #include <string>
 #include <optional>
+#include <variant>
+#include <array>
+#include "../src/util/LayoutHelper.hpp"
 
-// TODO: names might be too descriptive:
-// ScheduleDefinition could be just Type4 or something like that
+// well this version is much better imo, took me a while to figure it out 
+// Type15 is still incomplete tho
 
-//TODO: namespace this whole thing?
+// unsigned vs uint ....
+
+
+
 
 struct SDC {
     //AFS_index,    // 4 bits
@@ -29,67 +35,77 @@ struct SDC {
     TODO!
     */
     
+    struct Layout {
+        static constexpr LayoutHelper AFSIndex = {0, 4};
+    };
     
-    std::uint8_t AFSIndex;
+    std::uint8_t AFSIndex = 0;
     std::vector<std::uint8_t> data;
-    std::uint16_t crc;
-    
-    // ETSI ES 201 980 6.4.2
-    // Table 21: Length of SDC data field
-    // TODO: Maybe enum classes like:
-    // enum class RobustnessMode (only A,B,C,D)
-    // enum class SDCMode (0 or 1)
-    // enum class SpectrumOccupancy (0,1,2,3,4,5)
-    // constexpr DataFieldLUT [4][2][6]
-
-    //or just a matrix :^)
-
-    enum class DataFieldLength : std::uint8_t {
-        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_0 = 37,
-        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_1 = 43,
-        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_2 = 85,
-        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_3 = 97,
-        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_4 = 184,
-        RobustnessMode_A_SDCMode_0_SpectrumOccupancy_5 = 207,
-
-        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_0 = 17,
-        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_1 = 20,
-        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_2 = 41,         
-        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_3 = 47,
-        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_4 = 91,
-        RobustnessMode_A_SDCMode_1_SpectrumOccupancy_5 = 102,
-
-        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_0 = 28,
-        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_1 = 33,
-        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_2 = 66,
-        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_3 = 76,
-        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_4 = 143,
-        RobustnessMode_B_SDCMode_0_SpectrumOccupancy_5 = 161,
-
-        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_0 = 13,
-        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_1 = 15,
-        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_2 = 32,
-        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_3 = 37,
-        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_4 = 70,
-        RobustnessMode_B_SDCMode_1_SpectrumOccupancy_5 = 79,
-
-        RobustnessMode_C_SDCMode_0_SpectrumOccupancy_3 = 68,
-        RobustnessMode_C_SDCMode_0_SpectrumOccupancy_5 = 147,
-
-        RobustnessMode_C_SDCMode_1_SpectrumOccupancy_3 = 32,
-        RobustnessMode_C_SDCMode_1_SpectrumOccupancy_5 = 72,
-
-        RobustnessMode_D_SDCMode_0_SpectrumOccupancy_3 = 33,
-        RobustnessMode_D_SDCMode_0_SpectrumOccupancy_5 = 78,
-
-        RobustnessMode_D_SDCMode_1_SpectrumOccupancy_3 = 15,
-        RobustnessMode_D_SDCMode_1_SpectrumOccupancy_5 = 38,
-
-        // DRM Mode E
-        // RobustnessMode_E_SDCMode_0_SpectrumOccupancy_0 = 113,
-        // RobustnessMode_E_SDCMode_1_SpectrumOccupancy_0 = 55
+    std::uint16_t crc = 0;
+    enum class RobustnessMode : std::uint8_t {
+        A,
+        B,
+        C,
+        D,
+        E
     };
 
+    enum class SDCMode : std::uint8_t {
+        Mode0,
+        Mode1
+    };
+
+    enum class SpectrumOccupancy : std::uint8_t {
+        SO0,
+        SO1,
+        SO2,
+        SO3,
+        SO4,
+        SO5
+    };
+};
+struct DataFieldLength {
+    // ETSI ES 201 980 6.4.2
+    // Table 21: Length of SDC data field
+    static constexpr std::size_t RobustnessModes     = 5;
+    static constexpr std::size_t SDCModes            = 2;
+    static constexpr std::size_t SpectrumOccupancies = 6;
+    static constexpr std::uint16_t Invalid           = 0; // make it trivial to understand tbdesu
+    inline static constexpr std::uint16_t Table21 [RobustnessModes][SDCModes][SpectrumOccupancies]= {
+        // Mode A
+        {
+        //  SO0, SO1, SO2, SO3, SO4, SO5 
+            {37, 43, 85, 97, 184, 207}, // SDC mode 0
+            {17, 20, 41, 47, 91, 102}   // SDC mode 1
+        },
+
+        // Mode B
+        {
+            {28, 33, 66, 76, 143, 161},
+            {13, 15, 32, 37, 70, 79}
+        },
+
+        // Mode C
+        {
+            {Invalid, Invalid, Invalid, 68, Invalid, 147}, 
+            {Invalid, Invalid, Invalid, 32, Invalid, 72}
+        },
+
+        // Mode D
+        {
+            {Invalid, Invalid, Invalid, 33, Invalid, 78},
+            {Invalid, Invalid, Invalid, 15, Invalid, 38}
+        },
+
+        // Mode E
+        {
+            {113, Invalid, Invalid, Invalid, Invalid, Invalid},
+            {55, Invalid, Invalid, Invalid, Invalid, Invalid}
+        }
+    };
+    static constexpr std::uint16_t get(SDC::RobustnessMode robustness, SDC::SDCMode mode, SDC::SpectrumOccupancy occupancy) {
+        return Table21 [static_cast<unsigned>(robustness)][static_cast<unsigned>(mode)][static_cast<unsigned>(occupancy)];
+    }
 };
 
 struct SDCDataEntity{
@@ -101,6 +117,7 @@ struct SDCDataEntity{
         Unique
     };
 
+    // std::variant?
     enum class Type : std::uint8_t {
         MultiplexDescription                = 0,    // 6.4.3.1
         Label                               = 1,    // 6.4.3.2
@@ -122,11 +139,19 @@ struct SDCDataEntity{
 
 
     struct Header {
-        std::uint8_t bodyLength;    // 7 bits
-        bool versionFlag;           // 1 bit
-        Type type;                  // 4 bits
-    };
 
+        //The data field is filled with data entities. Every data entity has a 12-bit header and a variable length body.
+        static constexpr unsigned HeaderBits = 12;
+        
+        struct Layout {
+            static constexpr LayoutHelper BodyLength{5,7};
+            static constexpr LayoutHelper VersionFlag{4,1};
+            static constexpr LayoutHelper Type{0,4};
+        };
+        std::uint8_t bodyLength = 0; // 7 bits
+        bool versionFlag = false; // 1 bit
+        Type type = Type::MultiplexDescription; // 4 bits
+    };
 
     Header header;
     std::vector<std::uint8_t> body;
@@ -138,47 +163,70 @@ struct MultiplexDescription {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.1 Multiplex description data entity - type 0
 
-
-    // hmm I need to review this
-    // struct or something else
     struct StreamDescription {
-        std::uint16_t dataLengthPartA; // 12 bits
-        std::uint16_t dataLengthPartB; // 12 bits
+        struct Layout {
+            static constexpr LayoutHelper DataLengthPartA{0, 12};
+            static constexpr LayoutHelper DataLengthPartB{12, 12};
+        };
+
+        std::uint16_t dataLengthPartA = 0;
+        std::uint16_t dataLengthPartB = 0;
+
+        static constexpr unsigned BitLength = 24;
     };
 
-    std::uint8_t protectionLevelPartA; // 2 bits
-    std::uint8_t protectionLevelPartB; // 2 bits
+    struct Layout {
+        static constexpr LayoutHelper ProtectionLevelPartA{0, 2};
+        static constexpr LayoutHelper ProtectionLevelPartB{2, 2};
+    };
+
+    std::uint8_t protectionLevelPartA = 0; // 2 bits
+    std::uint8_t protectionLevelPartB = 0; // 2 bits
 
     StreamDescription stream[4]; // 1 + 3 optional streams
+};
 
-    std::uint8_t numberOfStreams; // 1..4
+struct TextControl {
+    // Not a Type on it's own but related to Label
+    // clause 6.7.2
+    enum class BaseDirection : std::uint8_t {
+        LeftToRight,
+        RightToLeft
+    };
+
+    bool bidi                   = false;
+    BaseDirection baseDirection = BaseDirection::LeftToRight;
+    bool contextual             = false;
+    bool combining              = false;
 };
 
 struct Label {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.2 Label data entity - type 1
 
-    // clause 6.7.2
-    struct TextControl {
-        enum class BaseDirection : std::uint8_t {
-            LeftToRight,
-            RightToLeft
-        };
-
-        bool bidi                   = false;
-        BaseDirection baseDirection = BaseDirection::LeftToRight;
-        bool contextual             = false;
-        bool combining              = false;
+    struct Layout {
+        static constexpr LayoutHelper ShortId{2, 2};
+        static constexpr LayoutHelper RFU{0, 2};
     };
+    static constexpr unsigned FixedLayoutBits = 4;
+
 
     std::uint8_t shortId    = 0;
     std::uint8_t rfu        = 0;
+    std::optional<TextControl> textControl;
     std::string label;          // variable length up to 64 bytes, UTF-8, at least one displayable character, max 16
 };
 
 struct ConditionalAccess {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.3 Conditional access parameters data entity - type 2
+
+    struct Layout {
+        static constexpr LayoutHelper ShortId{2, 2};
+        static constexpr LayoutHelper AudioCA{1, 1};
+        static constexpr LayoutHelper DataCA{0, 1};
+    };
+    static constexpr unsigned FixedLayoutBits = 4;
 
     std::uint8_t shortId    = 0;       // 2 bits
     bool audioCA            = false;
@@ -191,49 +239,73 @@ struct MFNInformation {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.4 Alternative frequency signalling: Multiple frequency network information data entity - type 3
 
+    struct Layout {
+        static constexpr LayoutHelper SynchronousMultiplex{3, 1};
+        static constexpr LayoutHelper EnhancementLayer{2, 1};
+        static constexpr LayoutHelper ServiceRestriction{1, 1};
+        static constexpr LayoutHelper RegionScheduleRestriction{0, 1};
+    };
+    static constexpr unsigned FixedLayoutBits = 4;
+
     // NOTE: Table 22: Type 3 flag combinations
-    bool synchronousMultiplex; // 0: mux i snot synchronous, 1: mux is synchronous
-    bool enhancementLayer; // 0: base layer, 1: enchancement layer
-    bool serviceRestriction;
+    bool synchronousMultiplex      = false; // 0: mux i snot synchronous, 1: mux is synchronous
+    bool enhancementLayer          = false; // 0: base layer, 1: enchancement layer
+    bool serviceRestriction        = false;
+    bool regionScheduleRestriction = false;
 
-    bool regionScheduleRestriction;
+    // named ServiceRestrictionField to avoid confusion with serviceRestriction flag
+    struct ServiceRestrictionField {
+        struct Layout {
+            static constexpr LayoutHelper ShortIdFlags{4, 4};
+            static constexpr LayoutHelper RFA{0, 4};
+        };
 
-    struct ServiceRestriction {
-        std::uint8_t shortIdFlags;    // lower 4 bits used
+        std::uint8_t shortIdFlags = 0;
+        std::uint8_t rfa = 0;
     };
 
-    std::optional<ServiceRestriction> services;
+    // 
+    std::optional<ServiceRestrictionField> services;
 
     // Present only when regionScheduleRestriction is true.
     struct RegionSchedule {
+        struct Layout {
+            static constexpr LayoutHelper RegionId{4, 4};
+            static constexpr LayoutHelper ScheduleId{0, 4};
+        };
         // 0 = unspecified
         // 1 to 15 = valid Region Id
-        std::uint8_t regionId;
+        std::uint8_t regionId = 0;
 
         // 0 = unspecified
         // 1 to 15 = valid Schedule Id
-        std::uint8_t scheduleId;
+        std::uint8_t scheduleId = 0;
     };
 
     std::optional<RegionSchedule> regionSchedule;
 
     struct Frequency {
+        struct Layout {
+            static constexpr LayoutHelper Multiplier{15, 1};
+            static constexpr LayoutHelper FrequencyValue{0, 15};  
+        };
         enum class Multiplier : std::uint8_t {
-            x1,
-            x10
+            x1 = 0,
+            x10 = 1
         };
 
-        Multiplier multiplier;
+        Multiplier multiplier = Multiplier::x1;
 
         // frequency in kHz.
         // Serializer converts to/from the 15-bit coded value.
-        std::uint32_t frequencykHz;
+        std::uint32_t frequencykHz = 0;
 
         //rfa (if present)!
     };
 
     // ETSI: 1 to 16 entries!!
     std::vector<Frequency> frequencies;
+    //TODO: isValid
 
 };
 
@@ -242,8 +314,22 @@ struct ScheduleDefinition {
     // 6.4.3.5 Alternative frequency signalling:
     // Schedule definition data entity - type 4
 
+
+    // 35-32 = scheduleId
+    // 31-25 = dayCode
+    // 24-14 = startTime
+    // 13-0  = duration
+    struct Layout {
+        static constexpr LayoutHelper ScheduleId{32,4};
+        static constexpr LayoutHelper DayCode{25,7};
+        static constexpr LayoutHelper StartTime{14,11};
+        static constexpr LayoutHelper Duration{0,14};
+
+    };
+    static constexpr unsigned FixedLayoutBits = 36;
+
     // 1 to 15 (0 is reserved for "unspecified")
-    std::uint8_t scheduleId;
+    std::uint8_t scheduleId = 1;
 
 
     /* Day Code: this field indicates which days the frequency schedule (the following Start Time and Duration) applies to.
@@ -261,15 +347,9 @@ struct ScheduleDefinition {
      *
      * At least one bit shall be set.
     */
-    std::uint8_t dayCode = 0;
-
-    // Minutes since midnight UTC.
-    // Valid range: 0-1439.
+    std::uint8_t dayCode    = 0;
     std::uint16_t startTime = 0;
-
-    // Duration in minutes.
-    // Valid range: 1-16383.
-    std::uint16_t duration = 1;
+    std::uint16_t duration  = 1;
 };
 
 struct ApplicationInformation {
@@ -281,31 +361,59 @@ struct ApplicationInformation {
         Packet      = 1
     };
 
-    enum class DataUnitIndicator : std::uint8_t {
-        SinglePackets = 0,
-        DataUnits     = 1
+    struct Layout {
+        static constexpr LayoutHelper ShortId{3,2}; // 12,2
+        static constexpr LayoutHelper StreamId{1,2}; // 10,2
+        static constexpr LayoutHelper PacketMode{0,1}; // 9,1
     };
 
+    static constexpr unsigned FixedLayoutBits = 5;
+
     struct StreamDescriptor {
-        bool enhancementFlag = false;
-        std::uint8_t applicationDomain = 0;   // 3 bits
+        // Packet mode = 0
+        struct Layout {
+            static constexpr LayoutHelper RFA{4,3};
+            static constexpr LayoutHelper EnhancementFlag{3,1};
+            static constexpr LayoutHelper ApplicationDomain{0,3};
+        };
+        static constexpr unsigned FixedLayoutBits = 7;
+
+        std::uint8_t rfa                = 0;        // 3 bits!!!
+        bool enhancementFlag            = false;    // 1 bit
+        std::uint8_t applicationDomain  = 0;        // 3 bits 
     };
 
     struct PacketDescriptor {
-        DataUnitIndicator dataUnitIndicator = DataUnitIndicator::SinglePackets;
-        std::uint8_t packetId           = 0;        // 2 bits
-        bool enhancementFlag            = false;
-        std::uint8_t applicationDomain  = 0;        // 3 bits -> ETSI TS 101 968 4.3.1
-        std::uint8_t packetLength       = 1;        // 1-255
+        // Packet mode = 1
+
+        enum class DataUnitIndicator : std::uint8_t {
+            SinglePackets = 0,
+            DataUnits     = 1
+        };
+
+        struct Layout {
+            static constexpr LayoutHelper DataUnitIndicator{14,1};
+            static constexpr LayoutHelper PacketId{12,2};
+            static constexpr LayoutHelper EnhancementFlag{11,1};
+            static constexpr LayoutHelper ApplicationDomain{8,3};
+            static constexpr LayoutHelper PacketLength{0,8};
+        };
+        
+        static constexpr unsigned FixedLayoutBits = 15;
+
+        DataUnitIndicator dataUnitIndicator = DataUnitIndicator::SinglePackets; // 1 bit
+        std::uint8_t packetId               = 0;        // 2 bits
+        bool enhancementFlag                = false;    // 1 bit
+        std::uint8_t applicationDomain      = 0;        // 3 bits
+        std::uint8_t packetLength           = 1;        // 8 bits
     };
 
-    std::uint8_t shortId = 0;                  // 2 bits
-    std::uint8_t streamId = 0;                 // 2 bits
+    std::uint8_t shortId = 0;  // 2 bits
+    std::uint8_t streamId = 0; // 2 bits
 
     PacketMode packetMode = PacketMode::Synchronous;
 
-    StreamDescriptor streamDescriptor;
-    PacketDescriptor packetDescriptor;
+    std::variant<StreamDescriptor, PacketDescriptor> descriptor;
 
     std::vector<std::uint8_t> applicationData;
 
@@ -314,6 +422,25 @@ struct ApplicationInformation {
 struct AnnouncementSupportAndSwitching {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.7 Announcement support and switching data entity - type 6
+
+    struct Layout {
+
+        // MSB
+        // 27-24 = Short Id flags
+        // 23    = Same Multiplex / Other Service flag
+        // 22-21 = Short Id / Announcement Id
+        // 20    = rfa
+        // 19-10 = Announcement support flags
+        // 9-0   = Announcement switching flags
+        static constexpr LayoutHelper ShortIdFlags{24,4};
+        static constexpr LayoutHelper SameMultiplexOtherService{23,1};
+        static constexpr LayoutHelper ShortIdAnnouncementId{21,2};
+        static constexpr LayoutHelper RFA{20,1};
+        static constexpr LayoutHelper AnnouncementSupportFlags{10,10};
+        static constexpr LayoutHelper AnnouncementSwitchingFlags{0,10};
+
+    };
+
 
     enum class AnnouncementType : std::uint8_t {
         Travel              = 0,
@@ -328,167 +455,420 @@ struct AnnouncementSupportAndSwitching {
         Reserved9           = 9
     };
 
+    struct AnnouncementFlagSet {
+        std::uint16_t bits = 0;
+
+        bool isSet(AnnouncementType type) const {
+            //return (bits & (1U << static_cast<unsigned>(type)));
+
+            // thanks VSCode :^)
+            const auto mask = static_cast<std::uint16_t>(1U << static_cast<unsigned>(type));
+            return (bits & mask) != 0;
+        }
+
+        void set(AnnouncementType type, bool value) {
+            const auto mask = static_cast<std::uint16_t>(1U << static_cast<unsigned>(type));
+            if (value) {
+                bits |= mask;
+            } else {
+                bits &= ~mask;
+            }
+        }
+    };
+
     std::uint8_t shortIdFlags               = 0;
     bool otherService                       = false;
     std::uint8_t shortIdOrAnnouncementId    = 0;
-    std::uint16_t supportFlags              = 0;
-    std::uint16_t switchingFlags            = 0;
 
-    // TODO: verifying that this is correct or not
-    // static constexpr vs const here
-    /*
-    static constexpr uint16_t Travel           = 1u << 0;
-    static constexpr uint16_t NewsFlash        = 1u << 1;
-    static constexpr uint16_t WeatherFlash     = 1u << 2;
-    static constexpr uint16_t WarningAlarm     = 1u << 3;
-    static constexpr uint16_t WarningAlarmTest = 1u << 4;
+    std::uint8_t rfa = 0;   // 1bit
+    AnnouncementFlagSet supportFlags;
+    AnnouncementFlagSet switchingFlags;
+    // validmask = 0x03FF
 
-    bool supports(AnnouncementType type) const {
-        return supportFlags & (1u << static_cast<uint8_t>(type));
-    }
-
-    bool active(AnnouncementType type) const {
-        return switchingFlags & (1u << static_cast<uint8_t>(type));
-    }
-    */
 };
 struct RegionDefinition {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.8 Alternative frequency signalling: Region definition data entity - type 7
+
+    // TODO: may be incomplete
+    struct Layout {
+        static constexpr LayoutHelper RegionId{32,4};
+        static constexpr LayoutHelper Latitude{24,8};
+        static constexpr LayoutHelper Longitude{15,9};
+        static constexpr LayoutHelper LatitudeExtend{8,7};
+        static constexpr LayoutHelper LongitudeExtend{0,8};
+    };
+    static constexpr unsigned FixedLayoutBits = 36;
+
+    std::uint8_t regionId = 1;
+    std::int16_t latitude = 0; // -90 - +90
+    std::int16_t longitude = 0; // -180 - +179
+    std::uint16_t latitudeExtend = 0; 
+    std::uint16_t longitudeExtend = 0;
+
+    std::vector<std::uint8_t> cirafZones;
 
 };
 struct TimeAndDate {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.9 Time and date information data entity - type 8
 
+    struct Layout {
+        static constexpr LayoutHelper MJD{11,17};
+        static constexpr LayoutHelper UTC{0,11};
+
+    };
+    static constexpr unsigned FixedLayoutBits = 28;
+
+
     std::uint32_t mjd                   = 0;        // Modified Julian Date (17 bits) :^)
-    std::uint8_t utcHour                = 0;        // 0-23, duh
-    std::uint8_t utcMinute              = 0;        // 0-59
-    bool hasLocalTimeOffset             = false;    // Optional Local Time Offset
-    bool localTimeOffsetNegative        = false;
-    std::uint8_t localTimeOffsetValue   = 0;
-    std::uint8_t rfu = 0; // 2bits
 
-    // returns the offset in minutes
-    // +1:30 = 90 (or should be at least :D)
-    int localTimeOffsetMinutes() const {
-        if (!hasLocalTimeOffset)
-            return 0;
+    struct UTC {
+        struct Layout {
+            static constexpr LayoutHelper Hours{6,5};
+            static constexpr LayoutHelper Minutes{0,6};
+        };
 
-        int minutes = static_cast<int>(localTimeOffsetValue) * 30;
-        return localTimeOffsetNegative ? -minutes : minutes;
-    }
+        std::uint8_t hours = 0;
+        std::uint8_t minutes = 0;
+
+    };
+    
+    UTC utc;
 
 
-    bool isValid() const {
-        return utcHour < 24 && utcMinute < 60 &&mjd <= 131071; // 17-bit maximum
-    }
+    struct LocalTimeOffset {
+        struct Layout {
+            static constexpr LayoutHelper RFU{6,2};
+            static constexpr LayoutHelper Sense{5,1};
+            static constexpr LayoutHelper Value{0,5};
+        };
+
+        std::uint8_t rfu = 0;
+        enum class Sense : std::uint8_t {
+            Positive = 0,
+            Negative = 1
+        };
+        Sense sense = Sense::Positive;
+        std::uint8_t value = 0; // 0 -> 0h, 1 -> 0.5h, 2 -> 1h... 
+
+    };
+
+    std::optional<LocalTimeOffset> localTimeOffset;
 
 };
+
 struct AudioInformation {
     // ETSI ES 201 980 V4.3.1
     //6.4.3.10 Audio information data entity - type 9
 
     // This one's going to be tricky since we aren't using this
     // at least for now
+    // TODO: VERIFY!!!
+
+    enum class AudioCoding : std::uint8_t {
+        AAC = 0b00,
+        Reserved1 = 0b01,
+        Reserved2 = 0b10,
+        XHE_AAC = 0b11
+    };
+
+    enum class AudioMode : std::uint8_t {
+        Mono             = 0b00,
+        ParametricStereo = 0b01,
+        Stereo           = 0b10,
+        Reserved         = 0b11       
+
+    };
+
+    enum class SamplingRate : std::uint8_t {
+        Reserved0 = 0b000,
+        Rate12kHz = 0b001,
+        Reserved2 = 0b010,
+        Rate24kHz = 0b011,
+        Reserved4 = 0b100,
+        Rate48kHz = 0b101,
+        Reserved6 = 0b110,
+        Reserved7 = 0b111
+    };
+    
+    struct Layout {
+        static constexpr LayoutHelper ShortId{18,2};
+        static constexpr LayoutHelper StreamId{16,2};
+        static constexpr LayoutHelper AudioCoding{14,2};
+        static constexpr LayoutHelper SBRFlag{13,1};
+        static constexpr LayoutHelper AudioMode{11,2};
+        static constexpr LayoutHelper AudioSamplingRate{8,3};
+        static constexpr LayoutHelper TextFlag{7,1};
+        static constexpr LayoutHelper EnhancementFlag{6,1};
+        static constexpr LayoutHelper CoderField{1,5};
+        static constexpr LayoutHelper RFA{0,1};
+    };
+    static constexpr unsigned FixedLayoutBits = 20;
+
+    std::uint8_t shortId = 0; // 2 bits
+    std::uint8_t streamId = 0; // 2 bits
+
+    bool sbrFlag = false;
+    AudioMode audioMode = AudioMode::Mono;
+    SamplingRate audioSamplingRate = SamplingRate::Reserved0;
+    bool textFlag = false;
+    bool enhancementFlag = false;
+
+    struct CoderField {
+        enum class MPEGSurroundMode : std::uint8_t {
+            None        = 0b000,
+            Reserved1   = 0b001,
+            Surround51  = 0b010,
+            Surround71  = 0b011,
+            Reserved4   = 0b100,
+            Reserved5   = 0b101,
+            Reserved6   = 0b110,
+            Other       = 0b111
+        };
+
+        MPEGSurroundMode mpegSurroundMode = MPEGSurroundMode::None;
+        std::uint8_t rfa = 0; // 2bit?
+    };
+
+    CoderField coderField;
+    bool rfa = false; // !!!
+    std::vector<std::uint8_t> codecSpecificConfig;
 };
 struct FACChannelParameters {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.11 FAC channel parameters data entity - type 10
 
-    //TODO:
-    // RobustnessMode + mscMode + spectrumOccupancy might be enums or a LUT instead, this is just a placeholder for now
-    /*
+    struct Layout {
+        static constexpr LayoutHelper BaseEnhancement{19,1};
+        static constexpr LayoutHelper RobustnessMode{17,2};
+        static constexpr LayoutHelper RMFlag{16,1};
+        static constexpr LayoutHelper SpectrumOccupancy{13,3};
+        static constexpr LayoutHelper InterleaverDepth{12,1};
+        static constexpr LayoutHelper MSCMode{10,2};
+        static constexpr LayoutHelper SDCMode{9,1};
+        static constexpr LayoutHelper NumberOfServices{5,4};
+        static constexpr LayoutHelper RFA{1,4};
+        static constexpr LayoutHelper RFU{0,1};
+    };
+
+
+    // not perfect
+    // RMFlag = 0
+    // 00 A
+    // 01 B
+    // 10 C
+    // 11 D
+    // RMFlag = 1
+    // 00 E
+    // may be check as (rmFlag, robustnessMode)
     enum class RobustnessMode : std::uint8_t {
-        A,
-        B,
-        C,
-        D,
-        E
-    };*/
-    //RobustnessMode robustnessMode = RobustnessMode::A;
+        A = 0,
+        B = 1,
+        C = 2,
+        D = 3,
+        E = 4
+    };
 
-    bool baseEnhancementFlag        = false;    // 1 bit
-    bool rmFlag                     = false;    // 1 bit
-    //std::uint8_t spectrumOccupancy  = 0;        // 3 bits
-    bool interleaverDepthFlag       = false;    // 1 bit
-    //std::uint8_t mscMode            = 0;        // 2 bits, this might be an enum later
-    std::uint8_t sdcMode            = 0;        // 1 bit
-    std::uint8_t numberOfServices   = 0;        // 4 bits
-    std::uint8_t rfa                = 0;        // 4 bits
-    std::uint8_t rfu                = 0;        // 1 bit
+    bool enhancementLayer = false;
+    RobustnessMode robustnessMode = RobustnessMode::A;
+    bool rmFlag = false;
 
+        enum class SpectrumOccupancy : std::uint8_t {
+        SO0 = 0,
+        SO1 = 1,
+        SO2 = 2,
+        SO3 = 3,
+        SO4 = 4,
+        SO5 = 5,
+        SO6 = 6,
+        SO7 = 7
+    };
+
+    SpectrumOccupancy spectrumOccupancy = SpectrumOccupancy::SO0;
+    bool interleaverDepth = false;
+    enum class MSCMode : std::uint8_t {
+        Mode0 = 0,
+        Mode1 = 1,
+        Mode2 = 2,
+        Mode3 = 3
+    };
+
+    MSCMode mscMode = MSCMode::Mode0;
+    bool sdcMode = false;
+    std::uint8_t numberOfServices = 0;
+    std::uint8_t rfa = 0; // 4 bits
+    bool rfu = false;
 };
 
 struct OtherServices {
     // ETSI ES 201 980 V4.3.1
+    // 6.4.3.12 Alternative frequency signalling:
+    // Other services data entity - type 11
+
+    //TODO: review the Frequency part, this may be entirely wrong
+    // but may be okay
+    struct Layout {
+        static constexpr LayoutHelper ShortIdAnnouncementFlag{31,1};
+        static constexpr LayoutHelper ShortIdAnnouncementId{29,2};
+        static constexpr LayoutHelper RegionScheduleFlag{28,1};
+        static constexpr LayoutHelper SameService{27,1};
+        static constexpr LayoutHelper RFA{25,2};
+        static constexpr LayoutHelper SystemId{20,5};
+    };
+
+    static constexpr unsigned FixedLayoutBits = 12;
 
 
+    bool announcementIdFlag = false;
+    std::uint8_t shortIdOrAnnouncementId = 0;
+    bool regionScheduleFlag = false;
+    bool sameService = false;
+    std::uint8_t rfa = 0;
+
+
+
+    enum class SystemId : std::uint8_t {
+        DRM             = 0b00000,
+        AM_AMSS         = 0b00001,
+        AM              = 0b00010,
+        FM_RDS_EU       = 0b00011,
+        FM_RDS_PI_EU    = 0b00100,
+        FM_EU           = 0b00101,
+        FM_RDS_ASIA     = 0b00110,
+        FM_RDS_PI_ASIA  = 0b00111,
+        FM_ASIA         = 0b01000,
+        DAB_24          = 0b01001,
+        DAB_16          = 0b01010,
+        DAB_DATA_32     = 0b01011
+    };
+
+    SystemId systemId = SystemId::DRM;
+
+    struct RegionSchedule {
+        struct Layout {
+            static constexpr LayoutHelper RegionId{4,4};
+            static constexpr LayoutHelper ScheduleId{0,4};
+        };
+
+        std::uint8_t regionId = 0;
+        std::uint8_t scheduleId = 0;
+    };
+
+
+    std::optional<RegionSchedule> regionSchedule;
+    std::optional<std::uint32_t> otherServiceId;
+
+    // regi struct frequency:
+    // hat, ha a systemId az egesz entityre vonatkozik
+    // akkor igazabol nem is frekvenciankent valtozik
+    // aka: ez egy switch case az implementacioban talan
+    // + a meret nem fix
+
+    struct Frequency {
+        // simpler version
+        std::uint32_t value = 0;
+
+    };
+
+    std::vector<Frequency> frequencies;
 };
+
 struct LanguageAndCountry {
     // ETSI ES 201 980 V4.3.1
     //6.4.3.13 Language and country data entity - type 12
 
-    std::uint8_t shortId = 0;
-    std::uint8_t rfu = 0;
+    struct Layout {
+        static constexpr LayoutHelper ShortId{42, 2};
+        static constexpr LayoutHelper RFA{40, 2};
+        static constexpr LayoutHelper LanguageCode{16, 24};
+        static constexpr LayoutHelper CountryCode{0, 16};
+    };
+
+    static constexpr unsigned FixedLayoutBits = 44;
+    
+    std::uint8_t shortId = 0; // 2 bits
+    std::uint8_t rfu     = 0; // 2bits, "shall be zero"
 
     // ISO 639-2
     // like: "hun", "eng"
     // Unspecified: "---"
-    std::string languageCode; // 24 bits, don't care about it for now :)
-
+    std::array<char, 3> languageCode{'-', '-', '-'};
     // ISO 3166
     // like: "hu", "gb"
     // Unspecified: "--"
-    std::string countryCode; // 16 bits
-
-    bool isValid() const {
-        return languageCode.size() == 3 &&countryCode.size() == 2;
-    }
-
+    std::array<char, 2> countryCode{'-', '-'};
 };
 
 struct DetailedRegionDefinition {
     // ETSI ES 201 980 V4.3.1
+    // 6.4.3.14 Alternative frequency signalling:
+    // detailed region definition data entity - type 13
 
+    struct Layout {
+        static constexpr LayoutHelper RegionId{48,4};
+    };
+
+    static constexpr unsigned FixedLayoutBits = 4;
 
     std::uint8_t regionId = 1;
 
     struct Square {
-        std::uint8_t rfu                = 0;    // 1 bit, idk if a bool is a better choice here
-        std::int16_t latitude           = 0;    // might be negative!
-        std::int16_t longitude          = 0;    // same thing
-        std::uint16_t latitudeExtend    = 0;
-        std::uint16_t longitudeExtend   = 0;
+        struct Layout {
+            static constexpr LayoutHelper RFA{47,1};
+            static constexpr LayoutHelper Latitude{35,12};
+            static constexpr LayoutHelper Longitude{22,13};
+            static constexpr LayoutHelper LatitudeExtent{11,11};
+            static constexpr LayoutHelper LongitudeExtent{0,11};
+        };
+        static constexpr unsigned FixedLayoutBits = 48;
+        bool rfa = false;
 
+        std::int16_t latitude         = 0;
+        std::int16_t longitude        = 0;
+        std::uint16_t latitudeExtent  = 0;
+        std::uint16_t longitudeExtent = 0;
     };
+
     std::vector<Square> squares;
 
-    //TODO, but might not be needed
-    /*
-    bool isValid() const {
-
-    }*/
 };
 
 struct PacketStreamFECParameters {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.15 Packet stream FEC parameters data entity - type 14
 
-    std::uint8_t streamId       = 0;    // 2 bits
-    std::uint8_t rfu            = 0;    // 2 bits
-    std::uint8_t R              = 1;    // 1-180
-    std::uint8_t C              = 1;    // 1-239
-    std::uint8_t packetLength   = 1;    // 1-255
+    struct Layout {
+        static constexpr LayoutHelper StreamId{26,2};
+        static constexpr LayoutHelper RFA{24,2};
+        static constexpr LayoutHelper R{16,8};
+        static constexpr LayoutHelper C{8,8};
+        static constexpr LayoutHelper PacketLength{0,8};
+    };
 
-    // this might be useful in the future
-    bool isValid() const {
-        return streamId <= 3 && rfu == 0 && R >= 1 && R <= 180 && C >= 1 && C <= 239 && packetLength >= 1;
-    }
+    static constexpr unsigned FixedLayoutBits = 28;
+
+    std::uint8_t streamId = 0; // 2 bits
+    std::uint8_t rfa = 0; 
+    std::uint8_t R = 1;
+    std::uint8_t C = 1;
+    std::uint8_t packetLength = 1;
 };
 
+
+// Dios mio....
+// TODO!!
 struct Extension {
     // ETSI ES 201 980 V4.3.1
+    //6.4.3.16 Extension data entity - type 15
+    
+
+    //yeah... 
+
+    enum class ExtensionType : std::uint8_t {
+        ServiceLinkingInformation = 0
+        // other values reserved for future extensions
+    };
 
 
 };

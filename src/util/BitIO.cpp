@@ -2,6 +2,7 @@
 * BitIO.cpp
 * Author: Peter Adam Homolya
 * Purpose: Helper for various bit operations like writing  multiple bits/bytes or reading
+* NOTE: the writeBit and similar might be dead code at this point, but I'll keep them for now...
 * SPDX-License-Identifier: <TODO>
 */
 
@@ -87,3 +88,57 @@ void BitIO::writeBytes(std::string_view data) {
     }
 }
 
+// thanks VScode once again :^) 
+void BitIO::setField(std::uint64_t& tval, unsigned totalBits, LayoutHelper layout, std::uint64_t value) {
+    if(layout.offset + layout.length > totalBits)
+        throw std::out_of_range("BitIO: setField: layout exceeds totalBits");
+
+    if (layout.length == 0)
+        return;
+    
+    const std::uint64_t mask = bitmask(layout.length);
+
+    // this is okay during devel / debug
+    // should be removed later
+    if ((value & ~mask) != 0)
+        throw std::out_of_range("BitIO::setField: value does not fit into field");
+    
+    tval &= ~(mask << layout.offset);
+    tval |= (value & mask) << layout.offset;
+        // LSB vs MSB confusion, please understand :^)
+    // SDC.hpp relies on things like this:
+    /*
+        struct Layout {
+            static constexpr LayoutHelper ShortId{42, 2};
+            static constexpr LayoutHelper RFA{40, 2};
+            static constexpr LayoutHelper LanguageCode{16, 24};
+            static constexpr LayoutHelper CountryCode{0, 16};
+        };
+    */
+    // bit 43-42 -> ShortId
+    // bit 41-40 -> RFA 
+    // etc.
+
+    //unsigned shift = totalBits - layout.offset - layout.length;
+    //tval |= (value & bitmask(layout.length)) << shift;
+
+}
+
+std::uint64_t BitIO::getField(std::uint64_t sourceval, unsigned totalBits, LayoutHelper layout) {
+    if(layout.length == 0)
+        return 0;
+
+    if(layout.offset + layout.length > totalBits)
+        throw std::out_of_range("BitIO: getField: layout exceeds totalBits");
+
+    // same confusion here...
+    return (sourceval >> layout.offset) & bitmask(layout.length);
+    //unsigned shift = totalBits - layout.offset - layout.length;
+    //return (sourceval >> shift) & bitmask(layout.length);
+}
+
+
+/*
+void BitIO::writeField(std::uint64_t value, unsigned bitCount) {
+    writeBits(value, bitCount);
+}*/
