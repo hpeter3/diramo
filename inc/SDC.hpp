@@ -14,6 +14,8 @@
 #include <array>
 #include "../src/util/LayoutHelper.hpp"
 
+namespace diramo{
+
 // well this version is much better imo, took me a while to figure it out 
 // Type15 is still incomplete tho
 
@@ -872,3 +874,5 @@ struct Extension {
 
 
 };
+
+}

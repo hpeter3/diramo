@@ -8,8 +8,11 @@
 #pragma once
 #include<cstdint>
 
-// Note: No DRM Mode E in this implementation
+namespace diramo{
 
+// Note: No DRM Mode E in this implementation
+namespace fac{
+	//TODO rename channel descriptor
 struct fac_descriptor{
     enum : bool {
         Base = false,
@@ -62,6 +65,7 @@ struct fac_descriptor{
     
     std::uint8_t reconf_index; //3 bits
     bool toogle_flag; //must be 0 for DRM Mode ABCD
+
 };
 
 struct service_parameter {
@@ -146,3 +150,28 @@ struct service_parameter {
         Other = 15,
     } Language;
 };
+
+namespace  FAC_block{
+    namespace field_offsets {
+	    const static size_t MSC_mode = 32;
+    };
+
+    struct FAC_MDI_block{
+    	uint64_t channel_and_service_parameter;
+	uint64_t crc;
+
+
+	//TODO cast to byte array or memcpy like function for MDI integration
+    }
+
+    const static FAC_MDI_block getFACblock (fac_descrptor f, service_parameter s){
+	    uint64_t ret = 0;
+
+            set_field(ret, field_offsets::MSC_mode, f.MSC_mode);
+	    //TODO others    
+
+	    return ret;
+    }
+}
+}
+}
