@@ -27,7 +27,6 @@ public:
 
 
     //Write "stream" like              
-    void writeBit(bool value); // bool since we only want 1 or 0                      
     void writeBits(std::uint64_t value, unsigned bitCount);
     void writeByte(std::uint8_t value);
     //void writeBytes(const std::string& data); // might not be needed if we use string_view
