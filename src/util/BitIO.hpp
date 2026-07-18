@@ -36,13 +36,6 @@ public:
     void writeBytes(const std::vector<std::uint8_t>& data);
     void writeBytes(const char* data, std::size_t byteCount);  
 
-
-    // write as blocks/Fields
-    //static void setField(std::uint64_t& tval, unsigned totalBits, LayoutHelper layout, std::uint64_t value);
-    static std::uint64_t getField(std::uint64_t sourceval, unsigned totalBits, LayoutHelper layout);
-    //void writeField(std::uint64_t value, unsigned bitCount);
-
-
     //TODO: Read
     // signed read?
     // templates?
