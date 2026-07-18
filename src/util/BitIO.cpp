@@ -61,7 +61,7 @@ void BitIO::writeBits(std::uint64_t value, unsigned bitCount){
         currentByte |= bits;
         bitCount -= leadingBits;
 
-        buffer.push_back(currentByte);
+        buffer.push_back(currentByte); //!
         currentByte = 0;
         bitsUsed = 0;
     }
@@ -111,34 +111,5 @@ void BitIO::writeBytes(std::string_view data) {
     }
 }
 
-// thanks VScode once again :^) 
-void BitIO::setField(std::uint64_t& tval, unsigned totalBits, LayoutHelper layout, std::uint64_t value) {
-    if(layout.offset + layout.length > totalBits)
-        throw std::out_of_range("BitIO: setField: layout exceeds totalBits");
-
-    if (layout.length == 0)
-        return;
-    
-    const std::uint64_t mask = bitmask(layout.length);
-
-    // this is okay during devel / debug
-    // should be removed later
-    if ((value & ~mask) != 0)
-        throw std::out_of_range("BitIO::setField: value does not fit into field");
-    
-    tval &= ~(mask << layout.offset);
-    tval |= (value & mask) << layout.offset;
-
-}
-
-std::uint64_t BitIO::getField(std::uint64_t sourceval, unsigned totalBits, LayoutHelper layout) {
-    if(layout.length == 0)
-        return 0;
-
-    if(layout.offset + layout.length > totalBits)
-        throw std::out_of_range("BitIO: getField: layout exceeds totalBits");
-
-    return (sourceval >> layout.offset) & bitmask(layout.length);
-}
 
 //TODO: Read (signed as well!)

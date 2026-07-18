@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <vector>
 #include <string_view>
+#include <type_traits>
+#include <stdexcept>
 #include "LayoutHelper.hpp"
 
 
@@ -36,7 +38,7 @@ public:
 
 
     // write as blocks/Fields
-    static void setField(std::uint64_t& tval, unsigned totalBits, LayoutHelper layout, std::uint64_t value);
+    //static void setField(std::uint64_t& tval, unsigned totalBits, LayoutHelper layout, std::uint64_t value);
     static std::uint64_t getField(std::uint64_t sourceval, unsigned totalBits, LayoutHelper layout);
     //void writeField(std::uint64_t value, unsigned bitCount);
 
@@ -44,9 +46,54 @@ public:
     //TODO: Read
     // signed read?
     // templates?
-    
+
+    // setField template, since we need more than just uint64_t
+    // should work
+    template<typename T, typename U>
+    static void setField(T& value, LayoutHelper layout, U fieldValue){
+        static_assert(std::is_unsigned_v<T>, "setField requires an unsigned integer...");
+
+        constexpr unsigned totalBits = sizeof(T) * 8;
+
+        if (layout.offset + layout.length > totalBits)
+            throw std::out_of_range("BitIO::setField: layout exceeds type width");
+
+        if (layout.length == 0)
+            return;
+
+        const T mask = (layout.length == totalBits) ? ~T{0} : (T{1} << layout.length) - 1;
+        const T field = static_cast<T>(fieldValue);
+        
+        if (static_cast<U>(field) != fieldValue || (field & ~mask) != 0)
+            throw std::out_of_range("BitIO::setField: value does not fit");
+
+        value &= ~(mask << layout.offset);
+        value |= (fieldValue & mask) << layout.offset;
+    }
+
+    // getField template
+    template<typename T>
+    static T getField(T sourceval, LayoutHelper layout) {
+        static_assert(std::is_unsigned_v<T>, "getField requires an unsigned integer type");
+
+        constexpr unsigned totalBits = sizeof(T) * 8;
+
+        if (layout.offset + layout.length > totalBits)
+            throw std::out_of_range("BitIO::getField: layout exceeds type width");
+
+        if (layout.length == 0)
+            return 0;
+
+        const T mask = (layout.length == totalBits)? ~T{0} : (T{1} << layout.length) - 1;
+        return (sourceval >> layout.offset) & mask;
+    }
+
     void clear();
     const std::vector<std::uint8_t>& data() const noexcept;
+
+    std::size_t size() const { 
+        return buffer.size(); 
+    }
 private:
     std::vector<std::uint8_t> buffer;
     std::uint8_t currentByte = 0;
