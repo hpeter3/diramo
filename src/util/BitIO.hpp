@@ -54,14 +54,20 @@ public:
         if (layout.length == 0)
             return;
 
-        const T mask = (layout.length == totalBits) ? ~T{0} : (T{1} << layout.length) - 1;
+        //const T mask = (layout.length == totalBits) ? ~T{0} : static_cast<T>((T{1} << layout.length) - 1);
+        // -Wconversion
+        // change getField too?
+        const T mask = (layout.length == totalBits) ? static_cast<T>(~T{0}) : static_cast<T>((T{1} << layout.length) - 1);
+
         const T field = static_cast<T>(fieldValue);
         
         if (static_cast<U>(field) != fieldValue || (field & ~mask) != 0)
             throw std::out_of_range("BitIO::setField: value does not fit");
 
-        value &= ~(mask << layout.offset);
-        value |= (fieldValue & mask) << layout.offset;
+        //value &= ~(mask << layout.offset);
+        //value |= (fieldValue & mask) << layout.offset;
+        value = static_cast<T>(value & static_cast<T>(~(mask << layout.offset)));
+        value = static_cast<T>(value | static_cast<T>((field & mask) << layout.offset));
     }
 
     // getField template
