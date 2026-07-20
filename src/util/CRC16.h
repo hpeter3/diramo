@@ -46,8 +46,9 @@ public:
   }
   
   static uint16_t compute(const void* data, std::size_t length);
-  
-private:
+  static uint16_t compute(const std::vector<uint8_t> &data);
+
+  private:
   //static constexpr uint16_t polyVal = 0x1021;
   static constexpr uint16_t initVal = 0xFFFF;
   uint16_t m_crc = initVal;

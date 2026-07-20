@@ -2,14 +2,22 @@
 #include "util/BitIO.hpp"
 #include "util/CRC16.h"
 
-void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, std::uint16_t SEQ) {
+
+void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, const std::vector<std::string>& TAGitems, std::uint16_t SEQ) {
     BitIO valueBuffer, payloadBuffer;
 
     /* 
+        payloadbuffer
+        
+        append TAGitems to payloadBuffer
+        
         calculate LEN goes here
+
 
         std::uint32_t LEN = payloadBuffer.size();
     */
+
+
 
     valueBuffer.writeBytes("AF");     // SYNC (ASCII "AF")
     //valueBuffer.writeBits(LEN, 32); // length of the payload
@@ -23,7 +31,7 @@ void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, std::uint16_t SEQ
     valueBuffer.writeByte(AR); 
     valueBuffer.writeBytes("T");      // Protocol Type (Always "T")
     //valueBuffer.writeBytes(payloadBuffer); // LEN bytes of payload
-    //CCRC16 crc;
-    //std::uint16_t crcValue = crc.compute(valueBuffer.data()); // <--- crc.compute() needs to be updated to accept std::vector<uint8_t>
+    CCRC16 crc;
+    std::uint16_t crcValue = crc.compute(valueBuffer.data());
     //valueBuffer.writeBits(crcValue, 16); // CRC16
 }
