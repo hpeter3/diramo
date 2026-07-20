@@ -2,25 +2,29 @@
 #include "util/BitIO.hpp"
 #include "util/CRC16.h"
 
+// basically the AF layer is below the TAG layer
+// ETSI TS 102 820 V4.1.1 page 10 Figure 1
+// so we need to handle TAG items here
+void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, const diramo::TAGitems& TAGitems, std::uint16_t SEQ) {
+    BitIO payloadBuffer;
 
-void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, const std::vector<std::string>& TAGitems, std::uint16_t SEQ) {
-    BitIO valueBuffer, payloadBuffer;
+    // ETSI TS 102 820 V4.1.1 states
+    // TAG name | TAG length | TAG value
+    for (const auto& tag : TAGitems) {
+        payloadBuffer.writeBytes(tag.name);
 
-    /* 
-        payloadbuffer
-        
-        append TAGitems to payloadBuffer
-        
-        calculate LEN goes here
+        //const std::uint32_t dataLength = static_cast<std::uint32_t>(tag.data.size());
+        const std::uint32_t dataLength = static_cast<std::uint32_t>(tag.data.size() * 8);
+        payloadBuffer.writeBits(dataLength, 32); // write the length of the data
 
+        payloadBuffer.writeBytes(tag.data);
+    }
 
-        std::uint32_t LEN = payloadBuffer.size();
-    */
-
-
-
+    const std::uint32_t LEN = static_cast<std::uint32_t>(payloadBuffer.size());
+    BitIO valueBuffer;
+    
     valueBuffer.writeBytes("AF");     // SYNC (ASCII "AF")
-    //valueBuffer.writeBits(LEN, 32); // length of the payload
+    valueBuffer.writeBits(LEN, 32); // length of the payload
     valueBuffer.writeBits(SEQ, 16);   // sequence number
     //valueBuffer.writeBits(0, 1);    // CRC flag
 
