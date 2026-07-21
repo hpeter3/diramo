@@ -35,7 +35,7 @@ public:
     void writeBytes(std::string_view data);
     void writeBytes(const std::vector<std::uint8_t>& data);
     void writeBytes(const char* data, std::size_t byteCount);  
-
+    void writeBytes(const BitIO& data); // for DCPLayer
     //TODO: Read
     // signed read?
     // templates?

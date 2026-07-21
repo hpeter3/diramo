@@ -5,6 +5,8 @@
 // basically the AF layer is below the TAG layer
 // ETSI TS 102 820 V4.1.1 page 10 Figure 1
 // so we need to handle TAG items here
+
+
 void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, const diramo::TAGitems& TAGitems, std::uint16_t SEQ) {
     BitIO payloadBuffer;
 
@@ -34,8 +36,10 @@ void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, const diramo::TAG
     BitIO::setField(AR, {0, 4}, 0u); // MIN = 00
     valueBuffer.writeByte(AR); 
     valueBuffer.writeBytes("T");      // Protocol Type (Always "T")
-    //valueBuffer.writeBytes(payloadBuffer); // LEN bytes of payload
+    valueBuffer.writeBytes(payloadBuffer); // LEN bytes of payload
     CCRC16 crc;
     std::uint16_t crcValue = crc.compute(valueBuffer.data());
-    //valueBuffer.writeBits(crcValue, 16); // CRC16
+    valueBuffer.writeBits(crcValue, 16); // CRC16
+
+    outval = valueBuffer.data();
 }

@@ -7,6 +7,8 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <vector>
+
 class CCRC16 {
 public:
   /*CCRC16() {

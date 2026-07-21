@@ -111,5 +111,9 @@ void BitIO::writeBytes(std::string_view data) {
     }
 }
 
+// TODO: verify
+void BitIO::writeBytes(const BitIO& data) {
+    writeBytes(data.buffer);
+}
 
 //TODO: Read (signed as well!)
