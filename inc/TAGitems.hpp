@@ -13,7 +13,10 @@
 namespace diramo {
     struct TAG {
         std::string name;
-        std::vector<std::uint8_t> data;
+        std::vector<std::uint8_t> data; // BitIO instead of this?
+
+        // constructor for test_AF.cpp: compiler error without this
+        TAG(std::string n, const std::vector<std::uint8_t>& d) : name(std::move(n)), data(d) {}
     };
     using TAGitems = std::vector<TAG>;
-};
+}
