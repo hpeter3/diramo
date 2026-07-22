@@ -32,7 +32,7 @@ void BitIO::writeBits(std::uint64_t value, unsigned bitCount){
     if (bitCount == 0)
         return;
 
-    if (bitCount == 64)
+    //if (bitCount == 64)
 
 
     // Everything fits into the current byte.
