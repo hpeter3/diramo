@@ -20,8 +20,16 @@ const std::vector<std::uint8_t>& BitIO::data() const noexcept {
 }
 
 //Write
+/*
+Huge TODO:
+I honestly think this *might* be a mess
+the older and slower version was much simpler to understand
 
-void BitIO::writeBits(std::uint64_t value, unsigned bitCount){
+
+
+*/
+
+/*void BitIO::writeBits(std::uint64_t value, unsigned bitCount){
     // technically bitcount > 64 IS UB
     // but maybe bitcount == 64 as well? unsure
     // basically: When bitCount == 64, the mask is simply ~0ULL
@@ -78,6 +86,60 @@ void BitIO::writeBits(std::uint64_t value, unsigned bitCount){
     if (bitCount > 0) {
         bitsUsed = static_cast<std::uint8_t>(bitCount);
         currentByte = static_cast<std::uint8_t>((value & ((1ULL << bitCount) - 1)) << (8U - bitsUsed));
+    }
+}
+
+*/
+
+
+/*
+the long and complex version:
+real    0m0.130s
+user    0m0.129s
+sys     0m0.000s
+
+vs. 
+
+this simple version:
+real    0m0.356s
+user    0m0.355s
+sys     0m0.000s
+
+with test_BitIO_perf.cpp test
+
+I think this version is much easier to understand
+even if it's slower
+
+Pros:
+- no UB
+- simpler
+- easy to maintain
+
+Cons:
+-slower
+- static_cast<unsigned int> part can be iffy
+*/
+
+void BitIO::writeBit(bool bit) {
+    // unsigned int cast for: -Wsign-conversion
+    currentByte = static_cast<std::uint8_t>((static_cast<unsigned int>(currentByte) << 1) | (bit ? 1U : 0U));
+    
+    if (++bitsUsed == 8) {
+        buffer.push_back(currentByte);
+        currentByte = 0;
+        bitsUsed = 0;
+    }
+}
+
+void BitIO::writeBits(std::uint64_t value, unsigned bitCount) {
+    if (bitCount > 64) {
+        throw std::invalid_argument("BitIO: bitCount > 64");
+    }
+
+    // Write from MSB to LSB
+    while (bitCount > 0) {
+        --bitCount;
+        writeBit(static_cast<bool>((value >> bitCount) & 1ULL));
     }
 }
 

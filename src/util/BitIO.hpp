@@ -26,9 +26,9 @@ public:
     explicit BitIO(const std::vector<std::uint8_t>& data);
     //BitIO(const BitIO& other);
 
+    void writeBit(bool bit);
 
-
-    //Write "stream" like              
+    // Write "stream" like
     void writeBits(std::uint64_t value, unsigned bitCount);
     void writeByte(std::uint8_t value);
     //void writeBytes(const std::string& data); // might not be needed if we use string_view
