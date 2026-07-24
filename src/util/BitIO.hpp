@@ -14,6 +14,7 @@
 #include <string_view>
 #include <type_traits>
 #include <stdexcept>
+#include <concepts>
 #include "LayoutHelper.hpp"
 
 
@@ -42,10 +43,8 @@ public:
 
     // setField template, since we need more than just uint64_t
     // should work
-    template<typename T, typename U>
+    template<std::unsigned_integral T, std::unsigned_integral U>
     static void setField(T& value, LayoutHelper layout, U fieldValue){
-        static_assert(std::is_unsigned_v<T>, "setField requires an unsigned integer...");
-
         constexpr unsigned totalBits = sizeof(T) * 8;
 
         if (layout.offset + layout.length > totalBits)
@@ -71,9 +70,9 @@ public:
     }
 
     // getField template
-    template<typename T>
+    template<std::unsigned_integral T>
     static T getField(T sourceval, LayoutHelper layout) {
-        static_assert(std::is_unsigned_v<T>, "getField requires an unsigned integer type");
+        //static_assert(std::is_unsigned_v<T>, "getField requires an unsigned integer type");
 
         constexpr unsigned totalBits = sizeof(T) * 8;
 
