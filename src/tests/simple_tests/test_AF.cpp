@@ -19,6 +19,7 @@
 #include "../../DCPLayer.hpp"
 #include "../../../inc/TAGitems.hpp"
 #include "../../util/BitIO.hpp"
+#include "../../../inc/SDC.hpp"
 
 /*
 yeah, this is how  one would compile this suuurely...
@@ -27,10 +28,22 @@ g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wsha
 TODO: CMake or Makefile
 */
 
+// testing SDC.hpp
+std::uint8_t encodeRobustnessMode(diramo::SDC::RobustnessMode mode) {
+    switch (mode){
+    case diramo::SDC::RobustnessMode::A: return 0;
+    case diramo::SDC::RobustnessMode::B: return 1;
+    case diramo::SDC::RobustnessMode::C: return 2;
+    case diramo::SDC::RobustnessMode::D: return 3;
+    case diramo::SDC::RobustnessMode::E: return 4;
+    }
+
+    throw std::logic_error("invalid robustness mode");
+}
 
 int main() {
     const std::string destinationIP = "127.0.0.1";
-    const uint16_t destinationPort = 3002; // can be anything really
+    const std::uint16_t destinationPort = 3002; // can be anything really
 
     // *ptr TAG
     BitIO ptrData;
@@ -39,9 +52,46 @@ int main() {
     ptrData.writeBits(0, 16);
 
     // dlfc TAG
-    // not a real dlfc, just for testing
+    // this only makes sense if it's in a loop  :^)
+    // good for later
     BitIO dlfcData;
-    dlfcData.writeBits(0x1234, 16);
+    //static?
+    std::uint32_t logicalFrameCount = 0;
+    dlfcData.writeBits(logicalFrameCount++, 32);
+    
+    // fac_ TAG
+    // TODO
+    //BitIO facData;
+
+    // sdc_ TAG
+    // TODO
+    // BitIO sdcData;
+
+    // sdci TAG
+    // TODO
+    BitIO sdciData;
+
+    /*
+    // these come from a DRM Multiplex
+    //
+    sdciData.writeBits(0, 4); //RFU
+    sdciData.writeBits(pla, 2);
+    sdciData.writeBits(plb, 2);
+
+    sdciData.writeBits(dataLengthA, 12);
+    sdciData.writeBits(dataLengthB, 12);    
+    */
+    
+    sdciData.writeBits(0, 4); //RFU
+    sdciData.writeBits(0, 2);
+    sdciData.writeBits(0, 2);
+    sdciData.writeBits(0, 12);
+    sdciData.writeBits(0, 12); 
+
+    //robm TAG
+    // hardcoded for now
+    BitIO robmData;
+    robmData.writeBits(encodeRobustnessMode(diramo::SDC::RobustnessMode::A), 8);
 
     // str0 TAG
     // Do note that this isn't a real MSC stream
@@ -52,6 +102,8 @@ int main() {
     diramo::TAGitems MDIframe = {
         {"*ptr", ptrData.data()},
         {"dlfc", dlfcData.data()},
+        {"robm", robmData.data()},
+        {"sdci", sdciData.data()},
         {"str0", str0Data.data()}
     };
 
