@@ -37,7 +37,7 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const MultiplexDescriptio
 
     //VSCode is very helpful, 1 Tab equals this :DD
     for(const auto& stream : multiplexDescription.streams) {
-        if(stream.dataLengthPartA > 0xFFF || stream.dataLengthPartB > 0xFFF) {
+        if(stream.dataLengthPartA > 4095 || stream.dataLengthPartB > 4095) {
             throw std::invalid_argument("SDCSerializer::build: Stream data length parts exceed 12 bits");
         }
 
@@ -169,13 +169,13 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const MFNInformation& mfn
 
         switch(frequency.multiplier) {
             case MFNInformation::Frequency::Multiplier::x1:
-                if(frequency.frequencykHz > 0x7FFF) {
+                if(frequency.frequencykHz > 32767) {
                     throw std::invalid_argument("SDCSerializer::build: MFNInformation frequency exceeds 15 bits for multiplier x1");
                 }
                 codedFrequency = static_cast<std::uint16_t>(frequency.frequencykHz);
                 break;
             case MFNInformation::Frequency::Multiplier::x10:
-                if(frequency.frequencykHz > 0x7FFF0 || frequency.frequencykHz % 10 != 0) {
+                if(frequency.frequencykHz > 327670 || frequency.frequencykHz % 10 != 0) {
                     throw std::invalid_argument("SDCSerializer::build: invalid MFNInformation x10 frequency");
                 }
 
@@ -199,7 +199,7 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const ScheduleDefinition&
         throw std::invalid_argument("SDCSerializer::build: ScheduleDefinition scheduleId must be in the range 1-15");
 
     // At least one day shall be set.
-    if(scheduleDefinition.dayCode == 0 || scheduleDefinition.dayCode > 0x7F)
+    if(scheduleDefinition.dayCode == 0 || scheduleDefinition.dayCode > 127)
         throw std::invalid_argument("SDCSerializer::build: ScheduleDefinition dayCode must have at least one of the 7 day bits set");
 
 
@@ -299,7 +299,7 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const AnnouncementSupport
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.7 Announcement support and switching data entity - type 6
 
-    if(announcementSupportAndSwitching.shortIdFlags > 0x0F)
+    if(announcementSupportAndSwitching.shortIdFlags > 15)
         throw std::invalid_argument("SDCSerializer::build: AnnouncementSupportAndSwitching shortIdFlags exceeds 4 bits");
     
     if(announcementSupportAndSwitching.shortIdOrAnnouncementId > 3)
@@ -393,7 +393,7 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const TimeAndDate& time) 
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.9 Time and date information data entity - type 8
 
-    if(time.mjd > 0x1FFFF)
+    if(time.mjd > 131071)
         throw std::invalid_argument("SDCSerializer::build: TimeAndDate mjd exceeds 17 bits");
     
     if(time.utc.hours > 23)
@@ -644,11 +644,11 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const DetailedRegionDefin
         BitIO::setField(squareField, DetailedRegionDefinition::Square::Layout::Latitude, static_cast<std::uint16_t>(square.latitude) & 0x0FFFu); // 12 bits
         BitIO::setField(squareField, DetailedRegionDefinition::Square::Layout::Longitude, static_cast<std::uint16_t>(square.longitude) & 0x1FFFu); // 13 bits
     
-        if(square.latitudeExtent > 0x7FF)
-            throw std::invalid_argument("SDCSerializer::build: DetailedRegionDefinition square latitudeExtent exceeds 12 bits");
+        if(square.latitudeExtent > 2047)
+            throw std::out_of_range("SDCSerializer::build: DetailedRegionDefinition square latitudeExtent is out of range");
         
-        if(square.longitudeExtent > 0x7FF)
-            throw std::invalid_argument("SDCSerializer::build: DetailedRegionDefinition square longitudeExtent exceeds 13 bits");
+        if(square.longitudeExtent > 2047)
+            throw std::out_of_range("SDCSerializer::build: DetailedRegionDefinition square longitudeExtent is out of range");
     
         BitIO::setField(squareField, DetailedRegionDefinition::Square::Layout::LatitudeExtent, square.latitudeExtent);
         BitIO::setField(squareField, DetailedRegionDefinition::Square::Layout::LongitudeExtent, square.longitudeExtent);
