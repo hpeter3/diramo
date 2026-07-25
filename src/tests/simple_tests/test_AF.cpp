@@ -109,6 +109,7 @@ int main() {
 
     DCPLayer dcp;
     std::vector<std::uint8_t> packet;
+    // ++SEQ
     dcp.AFPacketGenerator(packet, MDIframe, 1);
     if (packet.empty()) {
         std::cerr << "The packet is empty, something went wrong..."<< std::endl;

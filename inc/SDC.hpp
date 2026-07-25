@@ -185,12 +185,21 @@ struct MultiplexDescription {
     std::uint8_t protectionLevelPartA = 0; // 2 bits
     std::uint8_t protectionLevelPartB = 0; // 2 bits
 
-    StreamDescription stream[4]; // 1 + 3 optional streams
+    //StreamDescription stream[4]; // 1 + 3 optional streams
+    std::vector<StreamDescription> streams; // 1 + 3 optional streams
 };
 
 struct TextControl {
     // Not a Type on it's own but related to Label
     // clause 6.7.2
+
+    struct Layout {
+        static constexpr LayoutHelper Bidi{3,1};
+        static constexpr LayoutHelper BaseDirection{2,1};
+        static constexpr LayoutHelper Contextual{1,1};
+        static constexpr LayoutHelper Combining{0,1};
+        
+    };
     enum class BaseDirection : std::uint8_t {
         LeftToRight,
         RightToLeft
@@ -497,20 +506,21 @@ struct RegionDefinition {
         static constexpr LayoutHelper RegionId{32,4};
         static constexpr LayoutHelper Latitude{24,8};
         static constexpr LayoutHelper Longitude{15,9};
-        static constexpr LayoutHelper LatitudeExtend{8,7};
-        static constexpr LayoutHelper LongitudeExtend{0,8};
+        static constexpr LayoutHelper LatitudeExtent{8,7};
+        static constexpr LayoutHelper LongitudeExtent{0,8};
     };
     static constexpr unsigned FixedLayoutBits = 36;
 
     std::uint8_t regionId = 1;
     std::int16_t latitude = 0; // -90 - +90
     std::int16_t longitude = 0; // -180 - +179
-    std::uint16_t latitudeExtend = 0; 
-    std::uint16_t longitudeExtend = 0;
+    std::uint16_t latitudeExtent = 0; 
+    std::uint16_t longitudeExtent = 0;
 
     std::vector<std::uint8_t> cirafZones;
 
 };
+
 struct TimeAndDate {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.9 Time and date information data entity - type 8
@@ -583,6 +593,8 @@ struct AudioInformation {
 
     };
 
+    //AAC, xHE-AAC is different
+    // not relevant yet, but may be relevant in the future
     enum class SamplingRate : std::uint8_t {
         Reserved0 = 0b000,
         Rate12kHz = 0b001,
@@ -611,6 +623,8 @@ struct AudioInformation {
     std::uint8_t shortId = 0; // 2 bits
     std::uint8_t streamId = 0; // 2 bits
 
+    AudioCoding audioCoding = AudioCoding::AAC;
+
     bool sbrFlag = false;
     AudioMode audioMode = AudioMode::Mono;
     SamplingRate audioSamplingRate = SamplingRate::Reserved0;
@@ -634,7 +648,7 @@ struct AudioInformation {
     };
 
     CoderField coderField;
-    bool rfa = false; // !!!
+    std::uint8_t rfa = 0; // !!!
     std::vector<std::uint8_t> codecSpecificConfig;
 };
 struct FACChannelParameters {
@@ -759,7 +773,7 @@ struct OtherServices {
 
 
     std::optional<RegionSchedule> regionSchedule;
-    std::optional<std::uint32_t> otherServiceId;
+    std::optional<std::uint32_t> otherServiceId; // variable size!!!!
 
     // regi struct frequency:
     // hat, ha a systemId az egesz entityre vonatkozik
@@ -782,7 +796,7 @@ struct LanguageAndCountry {
 
     struct Layout {
         static constexpr LayoutHelper ShortId{42, 2};
-        static constexpr LayoutHelper RFA{40, 2};
+        static constexpr LayoutHelper RFU{40, 2};
         static constexpr LayoutHelper LanguageCode{16, 24};
         static constexpr LayoutHelper CountryCode{0, 16};
     };
@@ -808,7 +822,8 @@ struct DetailedRegionDefinition {
     // detailed region definition data entity - type 13
 
     struct Layout {
-        static constexpr LayoutHelper RegionId{48,4};
+        //static constexpr LayoutHelper RegionId{48,4}; // uhm, {0,4} ?
+        static constexpr LayoutHelper RegionId{0,4};
     };
 
     static constexpr unsigned FixedLayoutBits = 4;
@@ -817,7 +832,7 @@ struct DetailedRegionDefinition {
 
     struct Square {
         struct Layout {
-            static constexpr LayoutHelper RFA{47,1};
+            static constexpr LayoutHelper RFU{47,1};
             static constexpr LayoutHelper Latitude{35,12};
             static constexpr LayoutHelper Longitude{22,13};
             static constexpr LayoutHelper LatitudeExtent{11,11};
@@ -842,7 +857,7 @@ struct PacketStreamFECParameters {
 
     struct Layout {
         static constexpr LayoutHelper StreamId{26,2};
-        static constexpr LayoutHelper RFA{24,2};
+        static constexpr LayoutHelper RFU{24,2};
         static constexpr LayoutHelper R{16,8};
         static constexpr LayoutHelper C{8,8};
         static constexpr LayoutHelper PacketLength{0,8};
@@ -851,7 +866,7 @@ struct PacketStreamFECParameters {
     static constexpr unsigned FixedLayoutBits = 28;
 
     std::uint8_t streamId = 0; // 2 bits
-    std::uint8_t rfa = 0; 
+    std::uint8_t rfu = 0; 
     std::uint8_t R = 1;
     std::uint8_t C = 1;
     std::uint8_t packetLength = 1;
