@@ -1,3 +1,11 @@
+/*
+ * DCPLayer.hpp
+ * Author: Peter Adam Homolya
+ * Purpose: Implementing DCP and AF (ETSI TS 102 820 and ETSI TS 102 821)
+ * SPDX-License-Identifier: <TODO>
+*/
+
+
 #pragma once
 #include <vector>
 #include <cstdint>

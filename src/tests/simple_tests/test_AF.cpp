@@ -1,7 +1,9 @@
-// Wireshark is needed for verifying
-// https://github.com/wireshark/wireshark/blob/master/epan/dissectors/packet-dcp-etsi.c
-// Huge thanks to the Wireshark team and Julian Cable for their work on the DCP dissector
-// it is a great reference for DCP and the AF packet structure
+/*
+ * test_AF.cpp
+ * Author: Peter Adam Homolya
+ * Purpose: Testing the AF packet generation
+ * SPDX-License-Identifier: <TODO>
+*/
 
 #include <cstdint>
 #include <iostream>
@@ -20,6 +22,14 @@
 #include "../../../inc/TAGitems.hpp"
 #include "../../util/BitIO.hpp"
 #include "../../../inc/SDC.hpp"
+
+/*
+ * Wireshark is needed for verifying
+ * https://github.com/wireshark/wireshark/blob/master/epan/dissectors/packet-dcp-etsi.c
+ * Huge thanks to the Wireshark team and Julian Cable for their work on the DCP dissector
+ * it is a great reference for DCP and the AF packet structure
+*/
+
 
 /*
 yeah, this is how  one would compile this suuurely...

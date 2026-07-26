@@ -1,3 +1,11 @@
+/*
+ * test_BitIO_perf.cpp
+ * Author: Peter Adam Homolya
+ * Purpose: testing the performance of BitIO::writeBits implementations
+ * SPDX-License-Identifier: <TODO>
+*/
+
+
 #include "../../util/BitIO.hpp"
 #include <chrono>
 #include <iostream>
