@@ -68,3 +68,17 @@
   - get str0-3 from MDI input --> MDI Mux ---> TX with those str0-3 with other TAG items from MDI Mux
 - create .pcap dumps as well
 - a "DRM FAC,SDC + MSC" class, mux or something similar: actual implementations (not just the TAGs!) 
+
+
+# Configs, settings
+ - We could use Crow C++ and JSON with a web UI frontend (initially it could be just a simple javascript site without any fancy frameworks)
+ - Drogon C++ as alternative
+ - startup could look like this:
+  - config.json -> MultiplexConfig helper -> get relevant SDC data
+  - relevant data includes:
+    -  robustness mode, 
+    - spectrum occupancy
+    - interleaver, 
+    - multiplex protection mode (EEP, UEP) + level, 
+    - streams, 
+    - "services" -> serviceId, label, language, audio/MOT/journaline info
