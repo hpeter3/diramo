@@ -92,6 +92,36 @@ public:
     std::size_t size() const { 
         return buffer.size(); 
     }
+
+    // for FAC CRC (maybe more in the future) 
+    std::size_t bitSize() const {
+        return buffer.size() * 8 + bitsUsed;
+    }
+
+    bool getBit(std::size_t index) const {
+        if (index >= bitSize()) {
+            throw std::out_of_range("BitIO::getBit: index exceeds buffer size");
+        }
+
+        const std::size_t byteIndex = index / 8;
+        const std::size_t bitIndex = static_cast<unsigned>(7 - (index % 8));
+
+        if (byteIndex < buffer.size()) {
+            //return (buffer[byteIndex] >> bitIndex) & 1U;
+            // -Wsign-conversion
+            return ((static_cast<unsigned>(buffer[byteIndex]) >> bitIndex) & 1U) != 0;
+        } else {
+            //return (currentByte >> bitIndex) & 1U;
+            const unsigned currentBit = static_cast<unsigned>(bitsUsed - (index % 8));
+            return (currentByte >> currentBit) & 1U;
+        }
+    }
+    template<typename T>
+    void forEachBit(T function) const {
+        for (std::size_t i = 0; i < bitSize(); ++i)
+            function(getBit(i));
+    }
+
 private:
     std::vector<std::uint8_t> buffer;
     std::uint8_t currentByte = 0;

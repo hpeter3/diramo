@@ -1,3 +1,12 @@
+/*
+ * test_CRC16.cpp
+ * Author: Peter Adam Homolya
+ * Purpose: Simple CRC16 test
+ * SPDX-License-Identifier: <TODO>
+*/
+
+// TODO: assertions
+
 #include <iostream>
 #include <iomanip>
 #include <cstdint>
