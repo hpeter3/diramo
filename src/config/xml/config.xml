@@ -14,11 +14,14 @@
         <!-- RMflag 
         0: mode A-D
         1: mode E
+
+        might be unnecessary because:
+        if the robustnessMode is A-D, then it's implied that RMFlag is 0
         -->
         <RMFlag>0</RMFlag>
 
         <!-- robustnessMode
-        specify the robustness mode
+        specify the robustness mode (for SDC mostly)
         -->
         <robustnessMode>B</robustnessMode>
 
@@ -84,10 +87,24 @@
             - ETSI ES 201 980 Annex J
         
         Do note that this changed from older versions of the standard (old: V4.1.2)
-        No more Hierachical modulation (HMsym/HMmix)
+        No more Hierarchical modulation (HMsym/HMmix)
+
+        basically (if I understand it correctly):
+        EEP:
+            no Part A (length == 0)
+            Part A protection level is 0
+            Part B carries the MSC, single protection level
+
+        UEP:
+            Part A exists
+            Two protection levels:
+             - Part A is the higher-protected part
+             - Part B has a different protection level (lower)
+
+        but what if part A exists and the protection levels match? EEP?
         -->
         <mscProtection>
-            <partA>1</partA>
+            <partA>0</partA>
             <partB>1</partB>
         </mscProtection>
     </channelParameters>
@@ -142,6 +159,7 @@
             given by NMHH: last 3 digits
 
             for testing it shall be E0B321
+            (although this would imply an RDS, not a DRM service.... TODO!)
             -->
             <serviceId>E0B321</serviceId>
             <label>Diramo test</label>
