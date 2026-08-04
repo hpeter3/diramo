@@ -1,0 +1,178 @@
+<!-- ETSI ES 201 980 assumes the V4.3.1 version (latest as of 2026-08-04)-->
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- TODO namespace?-->
+<drmConfig>
+    <!--
+        MDI URI?
+        ETSI TS 102 821 Annex C
+        something like: dcp.udp://127.0.0.1:12345?crc=1&interface=127.0.0.1
+    -->
+
+    <!-- ETSI ES 201 980 6.3.3 FAC Channel Parameters -->
+    <channelParameters>
+        <!-- RMflag 
+        0: mode A-D
+        1: mode E
+        -->
+        <RMFlag>0</RMFlag>
+
+        <!-- robustnessMode
+        specify the robustness mode
+        -->
+        <robustnessMode>B</robustnessMode>
+
+        <!-- spectrumOccupancy
+        RM flag = 0:
+        0: 4,5 kHz
+        1: 5 kHz
+        2: 9 kHz
+        3: 10 kHz
+        4: 18 kHz
+        5: 20 kHz
+        other values reserved
+
+        RM flag = 1:
+        0: 100 kHz (mode E)
+        other values reserved
+        -->
+        <spectrumOccupancy>3</spectrumOccupancy>
+
+        <!-- interleaverDepth
+        RM flag = 0:
+        0: long, 2s
+        1: short, 400ms
+
+        RM flag = 1:
+        0: 600ms (mode E)
+        1: reserved
+        -->
+        <interleaverDepth>0</interleaverDepth>
+
+        <!-- sdcMode
+        RM flag = 0:
+        0: 16-QAM with code rate = 0,5
+        1: 4-QAM with code rate = 0,5
+            
+        RM flag = 1:
+        0: 4-QAM with code rate = 0,5
+        1: 4-QAM with code rate = 0,25
+        -->
+        <sdcMode>0</sdcMode>
+
+        <!--mscMode
+        in ES 201 980 6.3.3; this is a 2 bit field
+        RM flag = 0:
+        00: 64-QAM -> 0
+        01: reserved
+        10: reserved
+        11: 16-QAM -> 1
+
+        RM flag = 1:
+        00: 16-QAM -> 0
+        01: reserved
+        10: reserved
+        11: 4-QAM -> 1
+        -->
+        <mscMode>0</mscMode>
+
+        <!-- 
+        Contexts: 
+            - ETSI ES 201 980 7.5.1 Coding the MSC 
+            - ETSI ES 201 980 6.2.3 Building the MSC
+            - ETSI ES 201 980 Annex C
+            - ETSI ES 201 980 Annex J
+        
+        Do note that this changed from older versions of the standard (old: V4.1.2)
+        No more Hierachical modulation (HMsym/HMmix)
+        -->
+        <mscProtection>
+            <partA>1</partA>
+            <partB>1</partB>
+        </mscProtection>
+    </channelParameters>
+
+    <mscStreams>
+        <!-- a type indicator could be here as well (data or audio)-->
+        <stream id="str0">
+            <errorProtection>EEP</errorProtection>
+            <bytesPerFrame>200</bytesPerFrame>
+            <components>
+                <!--xsi:type or <type>?-->
+                <!--TODO, this should represent MOT text-->
+                <component id="text-1">
+                    <!--
+                    type: audio or data (includes text or journaline etc.)
+                    vs
+                    type: audio, text, journaline etc.
+                    -->
+                    <type>data</type>
+                    <bitrate>4000</bitrate>
+                </component>
+                <!-- Journaline TODO!
+                <component> 
+            
+            
+                </component>
+                -->
+                <!--
+                BWS is obsolete in DAB as of 2026-08-04
+                source: latest ETSI TR 101 495 V2.3.1 (2026-07)
+                might be related to DRM as well? 
+                -->
+
+            </components>
+        </stream>
+        <!--
+        <stream id="str1"></stream>
+        <stream id="str2"></stream>
+        <stream id="str3"></stream>
+        -->
+    </mscStreams>
+
+    <!-- ETSI ES 201 980 6.3.4 Service Parameters -->
+    <services>
+        <service id="Diramo">
+            <!--
+            according to Annex T, this should be allocated by national bodies (!!)
+            for Hungary (check!!)
+            ECC:E0
+            CC:B
+            
+            given by NMHH: last 3 digits
+
+            for testing it shall be E0B321
+            -->
+            <serviceId>E0B321</serviceId>
+            <label>Diramo test</label>
+
+            <country>hu</country>
+            <!--Table 18:
+                decimal 15 = Other Language (for hungarian :D)
+            -->
+            <language>15</language>
+            <!-- or find out the value for "other"-->
+            <languageCode>hun</languageCode>
+            <!-- Table 19 -->
+            <programmeType>3</programmeType>
+
+            <!-- Audio/Data flag
+            0: Audio service
+            1: Data service
+            -->
+            <audioDataFlag>1</audioDataFlag>
+            <!-- depends on audioDataFlag
+            if audioDataFlag = 1:
+            ETSI TS 101 968 V1.4.1 4.2 Table
+            0: proprietary
+            2: Journaline
+            4: SlideShow
+            -->
+            <serviceDescriptor>0</serviceDescriptor>
+            <components>
+                <!--or audioRef if the stream is audio-->
+                <dataRef>text-1</dataRef>
+            </components>
+        </service>
+    </services>
+</drmConfig>
