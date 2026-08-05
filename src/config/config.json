@@ -1,0 +1,49 @@
+{
+  "drmConfig": {
+    "channelParameters": {
+      "robustnessMode": "B",
+      "spectrumOccupancy": 3,
+      "interleaverDepth": 0,
+      "sdcMode": 0,
+      "mscMode": 0,
+      "mscProtection": {
+        "partA": 0,
+        "partB": 1
+      }
+    },
+    "mscStreams": [
+      {
+        "id": "str0",
+        "errorProtection": "EEP",
+        "bytesPerFrame": 200,
+        "components": [
+          {
+            "id": "text-1",
+            "type": "data",
+            "bitrate": 4000
+          }
+        ]
+      }
+    ],
+    "services": [
+      {
+        "id": "Diramo",
+        "serviceId": "E0B321",
+        "label": "Diramo test",
+        "country": "HU",
+        "languageCode": 15,
+        "language": "hun",
+        "programmeType": 3,
+        "audioDataFlag": 1,
+        "serviceDescriptor": 0,
+        "components": {
+          "dataRef": [
+            "text-1"
+          ]
+        }
+      }
+    ],
+    "mdiURI" : "dcp.udp://127.0.0.1:12345?interface=127.0.0.1",
+    "crc": true
+  }
+}
