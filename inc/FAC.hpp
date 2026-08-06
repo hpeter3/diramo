@@ -44,7 +44,10 @@ struct FAC {
             Last         = 2,
             FirstInvalid = 3
         };
-
+        // another idea
+        // if ModeA-D --> RMFlag = false
+        // if ModeE --> RMFlag = true
+        // diff. logic
         enum class RMFlag : bool {
             ModeABCD = false,
             ModeE    = true

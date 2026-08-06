@@ -33,9 +33,8 @@
         "country": "HU",
         "languageCode": 15,
         "language": "hun",
-        "programmeType": 3,
         "audioDataFlag": 1,
-        "serviceDescriptor": 0,
+        "applicationIdentifier": 0,
         "components": {
           "dataRef": [
             "text-1"

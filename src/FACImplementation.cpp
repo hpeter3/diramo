@@ -6,6 +6,7 @@
 */
 
 #include "FACImplementation.hpp"
+#include "config/Configurator.hpp"
 #include "util/CRC8.hpp"
 
 #include <stdexcept>
@@ -16,7 +17,7 @@ namespace diramo {
 
 
 FAC FACImplementation::fromJSON(const std::string& filename) {
-    throw std::runtime_error("FACImplementation::fromJSON: Not implemented yet");
+    return Configurator::load(filename).fac;
 }
 
 FAC FACImplementation::fromXML(const std::string& filename) {
@@ -131,9 +132,6 @@ void FACImplementation::encodeService(BitIO& bits, const FAC::Service& service) 
     bits.writeBits(0, 6); // rfa
 }
 
-/*
-XML/JSON parsing placeholder
-*/
 
 bool FACImplementation::isModeE(const FAC& fac) {
     return fac.channel.robustnessMode == FAC::RobustnessMode::E;
