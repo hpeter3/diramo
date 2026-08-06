@@ -17,6 +17,7 @@ class Mux {
 public:
     explicit Mux(DRMConfig config);
 
+    // this might change
     TAGitems buildFrame(std::size_t frameIndex) const;
     std::array<TAGitems, 3> buildSuperFrame(std::size_t superFrameIndex) const;
 
