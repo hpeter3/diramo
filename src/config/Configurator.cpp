@@ -283,6 +283,9 @@ std::string toText(const std::vector<std::uint8_t>& bytes) {
  * TODO3: implement the changes from the update on TODO2 
  * 
  * TODO4: Journaline can be a subservice of an Audio service, CHECK THE SPEC!!!
+ *
+ * TODO5: JSON "components"+ "dataRef"
+ * 
  */
 DRMConfig buildConfigFromJson(const boost::json::value& root) {
 	const auto& rootObject = asObject(root, "root");
@@ -328,7 +331,7 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 
 		FAC::Service service;
 		const std::string serviceIdText = asString(requireField(serviceObject, "serviceId", "service"), "service.serviceId");
-		service.serviceIdentifier = static_cast<std::uint32_t>(std::stoul(serviceIdText, nullptr, 16));
+		service.serviceIdentifier = static_cast<std::uint32_t>(std::stoul(serviceIdText, nullptr, 16)); // review, this might be needed as a string
 		service.shortId = static_cast<std::uint8_t>(index & 0x03U);
 		service.audioCA = false;
 		service.language = parseLanguageCode(asInteger(requireField(serviceObject, "languageCode", "service"), "service.languageCode"));
@@ -350,7 +353,8 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 		// expand FAC::Service to include applicationIdentifier or find an alternative
 		//service.applicationIdentifier = parseApplicationIdentifier(asInteger(requireField(serviceObject, "applicationIdentifier", "service"), "service.applicationIdentifier"));
 
-		service.dataCA = false;
+
+		service.dataCA = false; // Data CA (conditional access) indication: details SDC data entity type 2
 		service.rfa = 0;
 		config.fac.services.push_back(service);
 
