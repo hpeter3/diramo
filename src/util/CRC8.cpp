@@ -1,8 +1,8 @@
 /*
-* CRC8.cpp
-* Author: Peter Adam Homolya
-* Purpose: Implementing CRC8
-* SPDX-License-Identifier: <TODO>
+ * CRC8.hpp
+ * Author: Peter Adam Homolya
+ * Purpose: Implementing CRC8 calculation according to ETSI ES 201 980
+ * SPDX-License-Identifier: <TODO>
 */
 
 #include "CRC8.hpp"

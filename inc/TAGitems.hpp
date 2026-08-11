@@ -2,6 +2,7 @@
 #include <string>
 #include <cstdint>
 #include <vector>
+#include <utility> 
 
 // usage could be: diramo::TAGitems MDIframe = {
 //     {"*ptr", ptrData},

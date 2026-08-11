@@ -22,6 +22,8 @@
 #include "../../../inc/TAGitems.hpp"
 #include "../../util/BitIO.hpp"
 #include "../../../inc/SDC.hpp"
+#include "../../FACImplementation.hpp"
+#include "../../config/Configurator.hpp"
 
 /*
  * Wireshark is needed for verifying
@@ -33,7 +35,8 @@
 
 /*
 yeah, this is how  one would compile this suuurely...
-g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-align -Wcast-qual -Wold-style-cast -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wmissing-declarations -Wredundant-decls -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wuseless-cast -Woverloaded-virtual -Wnon-virtual-dtor -Wzero-as-null-pointer-constant -Wextra-semi -fsanitize=undefined test_AF.cpp ../../DCPLayer.cpp ../../util/BitIO.cpp ../../util/CRC16.cpp
+g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-align -Wcast-qual -Wold-style-cast -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wmissing-declarations -Wredundant-decls -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wuseless-cast -Woverloaded-virtual -Wnon-virtual-dtor -Wzero-as-null-pointer-constant -Wextra-semi -fsanitize=undefined test_AF.cpp ../../DCPLayer.cpp ../../util/BitIO.cpp ../../util/CRC16.cpp ../../util/CRC8.cpp ../../config/Configurator.cpp ../../FACImplementation.cpp -lboost_json
+
 
 TODO: CMake or Makefile
 */
@@ -70,8 +73,8 @@ int main() {
     dlfcData.writeBits(logicalFrameCount++, 32);
     
     // fac_ TAG
-    // TODO
-    //BitIO facData;
+    const diramo::DRMConfig config = diramo::Configurator::load("../../config/config.json");
+    BitIO facData = diramo::FACImplementation::encode(config.fac);
 
     // sdc_ TAG
     // TODO
@@ -112,6 +115,7 @@ int main() {
     diramo::TAGitems MDIframe = {
         {"*ptr", ptrData.data()},
         {"dlfc", dlfcData.data()},
+        {"fac_", facData.data()},
         {"robm", robmData.data()},
         {"sdci", sdciData.data()},
         {"str0", str0Data.data()}

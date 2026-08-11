@@ -1,3 +1,10 @@
+/*
+ * Mux.hpp
+ * Author: Peter Adam Homolya
+ * Purpose: Implementing the DRM multiplex
+ * SPDX-License-Identifier: <TODO>
+*/
+
 #pragma once
 
 #include <array>
@@ -7,9 +14,11 @@
 #include <vector>
 
 #include "config/Configurator.hpp"
+#include "inc/TAGitems.hpp"
 #include "FACImplementation.hpp"
 #include "MDISDCImplementation.hpp"
 #include "SDCImplementation.hpp"
+
 
 namespace diramo {
 

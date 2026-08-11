@@ -18,12 +18,8 @@ namespace diramo {
 
 class FACImplementation {
 public:
-    // this is just a placeholder for now
-    // idk if XML is mandatory in ETSI
-    // TODO: look into it
-    // XML/JSON parsing could go into a separate Configuration.hpp
-    static FAC fromJSON(const std::string& filename);
-    static FAC fromXML(const std::string& filename);
+    //unneeded since we have a Configurator
+    //static FAC fromJSON(const std::string& filename);
 
     // throw a runtime error if the FAC is invalid
     static void validate(const FAC& fac);
@@ -42,11 +38,9 @@ private:
     static void validateChannel(const FAC::Channel& channel);
     static void validateService(const FAC::Service& service);
 
-    //placeholder
-    static FAC::Channel parseChannelXML();
-    static FAC::Service parseServiceXML();
-    static FAC::Channel parseChannelJSON();
-    static FAC::Service parseServiceJSON();
+    //placeholder, probably unneeded if we have a Configurator
+    //static FAC::Channel parseChannelJSON();
+    //static FAC::Service parseServiceJSON();
 
 
     // helpers

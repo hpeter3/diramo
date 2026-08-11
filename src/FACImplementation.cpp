@@ -15,7 +15,7 @@
 
 namespace diramo {
 
-
+/*
 FAC FACImplementation::fromJSON(const std::string& filename) {
     return Configurator::load(filename).fac;
 }
@@ -23,7 +23,7 @@ FAC FACImplementation::fromJSON(const std::string& filename) {
 FAC FACImplementation::fromXML(const std::string& filename) {
     throw std::runtime_error("FACImplementation::fromXML: Not implemented yet");
 }
-
+*/
 void FACImplementation::validate(const FAC& fac) {
 
     validateChannel(fac.channel);
@@ -103,6 +103,16 @@ BitIO FACImplementation::encode(const FAC& fac) {
         zero. These 4-bits are used to calculate the CRC but are not forwarded for coding and transmission.
     
     */
+    BitIO crcInput = bits;
+    if(isModeE(fac))
+        crcInput.writeBits(0,4); // append 4 bits of 0 for mode E
+
+    // value() or compute() is the question
+    const std::uint8_t crc = CRC8::compute(crcInput);
+    bits.writeBits(crc, 8);
+
+    // another 4 bit alignment for mode E
+    // here or in the FAC TAG builder
 
     return bits;
 }

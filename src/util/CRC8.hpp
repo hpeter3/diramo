@@ -1,3 +1,9 @@
+/*
+ * CRC8.hpp
+ * Author: Peter Adam Homolya
+ * Purpose: Implementing CRC8 calculation according to ETSI ES 201 980
+ * SPDX-License-Identifier: <TODO>
+*/
 #pragma once
 
 #include "BitIO.hpp"
@@ -48,7 +54,7 @@ public:
 private:
     static constexpr std::uint8_t polyVal = 0x1D; // / polynomial for CRC8; 0x11D & 0xFF = 0x1D
     void updateBit(bool bit); //FAC CRC input isn't always byte aligned 
-    static constexpr std::uint8_t initVal = 0x00;
+    static constexpr std::uint8_t initVal = 0xFF; // 0x00 or 0xFF?
     std::uint8_t m_crc = initVal;
 
 };
