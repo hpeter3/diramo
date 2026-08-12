@@ -8,6 +8,7 @@
 #include "FACImplementation.hpp"
 #include "config/Configurator.hpp"
 #include "util/CRC8.hpp"
+#include <boost/crc.hpp>
 
 #include <stdexcept>
 
@@ -77,40 +78,31 @@ BitIO FACImplementation::encode(const FAC& fac) {
         encodeService(bits, service);
     }
 
-    //TODO: 
-    // copy current bitstream?
-    //look up if we have to do something if it's mode E (padding zeros etc)
-    //append calculate CRC8 and append
-    /*
-    maybe:
-    BitIO crcInput = bits;
-    if(isModeE(fac))
-        something something
-        
-    const std::uint8_t crc = CRC8::compute(crcBits) or crcBits.data()
+    //review:
     
-    bits.writeBits(crc,8);
+    //using CRC8boost = boost::crc_optimal<8, 0x1D, 0xFF, 0xFF, false, false>;
+    using CRC8boost = boost::crc_basic<8>;
+    CRC8boost crc(0x1D, 0xFF, 0xFF, false, false);
 
-    */
-    /*From ETSI ES 201 980 V4.3.1
-        6.3.5
-        CRC
-        The 8-bit Cyclic Redundancy Check shall be calculated on the channel and service parameters. It shall use the generator
-        polynomial G8(x) = x8 + x4 + x3 + x2 + 1. See annex D.
-        When the RM flag = 0, the CRC is calculated over 64-bits formed by concatenating the 20-bits of channel parameters
-        and the 44-bits of service parameters. When the RM flag = 1, the CRC is calculated over 112-bits formed by
-        concatenating the 20-bits of channel parameters, the 88-bits of service parameters (2 sets of 44-bits) and 4-bits set to
-        zero. These 4-bits are used to calculate the CRC but are not forwarded for coding and transmission.
+    bits.forEachBit([&crc](bool bit) {
+        crc.process_bit(bit);
+    });
+
+    //hmmm
+    if(isModeE(fac)) {
+        for(int i = 0; i < 4; ++i) {
+            crc.process_bit(0); // append 4 bits of 0 for mode E
+        }
+    }
+
+    //const std::uint8_t crcValue = static_cast<std::uint8_t>(crc.checksum());
+    const std::uint8_t crcValue = crc.checksum();
+    bits.writeBits(crcValue, 8);
     
-    */
-    BitIO crcInput = bits;
-    if(isModeE(fac))
-        crcInput.writeBits(0,4); // append 4 bits of 0 for mode E
+    
 
-    // value() or compute() is the question
-    const std::uint8_t crc = CRC8::compute(crcInput);
-    bits.writeBits(crc, 8);
 
+    
     // another 4 bit alignment for mode E
     // here or in the FAC TAG builder
 
