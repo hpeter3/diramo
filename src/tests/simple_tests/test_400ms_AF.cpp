@@ -26,6 +26,7 @@
 #include "../../util/BitIO.hpp"
 #include "../../../inc/SDC.hpp"
 #include "../../FACImplementation.hpp"
+#include "../../SDCImplementation.hpp"
 #include "../../config/Configurator.hpp"
 
 /*
@@ -37,15 +38,20 @@
 
 /*
  * TODO: verify CRC8, Dream could find the FAC  but it was red, meaning CRC error <--- FIXED: CRC8 init value was wrong
- * config.json FAC parts work correctly except spectrum occupancy (stays at 10 kHz on dream, research!!), TODO: "Number of services" and the  repetition pattern
- * TODO: SDC (sdc_ every third, sdci_ every frame etc..)
+ * config.json FAC parts work correctly (spectrum occupancy is derived from SDC MultiplexDescription)
+ * TODO: "Number of services" and the  repetition pattern
+ * TODO: SDC (sdc_ every third, sdci_ every frame etc..) <--- DONE(mostly)
+ * SDC: data entities 0,1 and 12 work flawlessly
 */
 
 /*
-g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-align -Wcast-qual -Wold-style-cast -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wmissing-declarations -Wredundant-decls -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wuseless-cast -Woverloaded-virtual -Wnon-virtual-dtor -Wzero-as-null-pointer-constant -Wextra-semi -fsanitize=undefined test_400ms_AF.cpp ../../DCPLayer.cpp ../../util/BitIO.cpp ../../util/CRC16.cpp ../../util/CRC8.cpp ../../config/Configurator.cpp ../../FACImplementation.cpp -lboost_json
+g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-align -Wcast-qual -Wold-style-cast -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wmissing-declarations -Wredundant-decls -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wuseless-cast -Woverloaded-virtual -Wnon-virtual-dtor -Wzero-as-null-pointer-constant -Wextra-semi -fsanitize=undefined test_400ms_AF.cpp ../../DCPLayer.cpp ../../util/BitIO.cpp ../../util/CRC16.cpp ../../util/CRC8.cpp ../../config/Configurator.cpp ../../FACImplementation.cpp ../../SDCImplementation.cpp -lboost_json
 
 
 TODO: CMake or Makefile
+NOTE: actual release versions of Diramo shouldn't contain throws for obvious reasons
+
+Wireshark filter: dcp-tpl && !icmp
 */
 
 std::uint8_t encodeRobustnessMode(diramo::SDC::RobustnessMode mode) {
@@ -98,13 +104,12 @@ int main() {
     robmData.writeBits(encodeRobustnessMode(config.fac.channel.robustnessMode), 8);
     
     // sdci TAG
-    // TODO: get the values from the config.json (via Configurator)
+    // can't verify it via Dream, but Wireshark shows something :D
     BitIO sdciData;
-    sdciData.writeBits(0, 4);  // RFU
-    sdciData.writeBits(0, 2);  // PLA
-    sdciData.writeBits(0, 2);  // PLB
-    sdciData.writeBits(0, 12); // dataLengthA
-    sdciData.writeBits(0, 12); // dataLengthB
+    sdciData = diramo::SDCSerializer::build(config.multiplexDescription);
+
+
+
 
     BitIO str0Data;
     str0Data.writeBytes("It just werks :^)");
@@ -140,13 +145,62 @@ int main() {
         dlfcData.writeBits(logicalFrameCount, 32);
 
         const BitIO facData = diramo::FACImplementation::encode(config.fac);
+        const BitIO multiplexDescriptionData = diramo::SDCSerializer::build(config.multiplexDescription);
+        const BitIO labelData = diramo::SDCSerializer::build(config.labels.at(0));
+        const BitIO languageAndCountryData = diramo::SDCSerializer::build(config.languageAndCountries.at(0));
+
+
+        std::cout << "MultiplexDescription: " << multiplexDescriptionData.bitSize() << " bits" << std::endl;
+        std::cout << "Label: " << labelData.bitSize() << " bits" << std::endl;
+        std::cout << "LanguageAndCountry: " << languageAndCountryData.bitSize() << " bits" << std::endl;
+
+        const BitIO multiplexDescriptionEntity = diramo::SDCSerializer::buildEntity(diramo::SDCDataEntity::Type::MultiplexDescription, false, multiplexDescriptionData);
+        const BitIO labelEntity = diramo::SDCSerializer::buildEntity(diramo::SDCDataEntity::Type::Label, false, labelData);
+        const BitIO languageAndCountryEntity = diramo::SDCSerializer::buildEntity(diramo::SDCDataEntity::Type::LanguageAndCountry, false, languageAndCountryData);
+
+        BitIO sdcEntities;
+        sdcEntities.writeBytes(multiplexDescriptionEntity.data());
+        sdcEntities.writeBytes(labelEntity.data());
+        sdcEntities.writeBytes(languageAndCountryEntity.data());
+
+        diramo::SDC sdc = config.sdc;
+        sdc.data = sdcEntities.data();
+
+
+        const BitIO sdcData = diramo::SDCSerializer::buildSDC(sdc);
+
+        std::cout << "SDC: " << sdcData.size() << " bytes" << std::endl;
+        std:: cout << "SDC data: ";
+        for (const auto byte : sdcData.data()) {
+            std::cout << std::hex << std::setw(2) << std::setfill('0') << static_cast<unsigned>(byte) << ' ';
+        }
+        std::cout << std::dec << std::endl;
 
         if (facData.bitSize() != 72) {
             close(sock);
             throw std::runtime_error("Expected 72-bit FAC for robustness modes A-D");
         }
 
-        diramo::TAGitems MDIframe = {
+        // if it's the third frame we can send sdc_ TAG
+        // track via logicalFrameCount or every third frame or maybe a separate SuperFrame generator
+        diramo::TAGitems MDIframe; // it works!!
+
+        // lol, it just works :DD
+        if(logicalFrameCount % 3 == 0) {
+            std::cout << "Sending SDC TAG as well" << std::endl;
+            MDIframe = {
+            {"*ptr", ptrData.data()},
+            {"dlfc", dlfcData.data()},
+            {"fac_", facData.data()},
+            {"sdc_", sdcData.data()},
+            {"robm", robmData.data()},
+            {"sdci", sdciData.data()},
+            {"str0", str0Data.data()}
+        };
+
+        } else {
+            std::cout << "Not sending SDC TAG" << std::endl;
+            MDIframe = {
             {"*ptr", ptrData.data()},
             {"dlfc", dlfcData.data()},
             {"fac_", facData.data()},
@@ -154,6 +208,9 @@ int main() {
             {"sdci", sdciData.data()},
             {"str0", str0Data.data()}
         };
+        }
+
+
 
         std::vector<std::uint8_t> packet;
 
@@ -189,6 +246,8 @@ int main() {
 
         // Wait until the next 400 ms boundary
         // TODO: research needed: AT LEAST 400ms or avg 400ms, or a normal distribution around 400ms
+        // Dream didn't complain, even if it was bit less or more than 400ms
+        // Good for now I guess 
         nextFrameTime += framePeriod;
         std::this_thread::sleep_until(nextFrameTime);
     }

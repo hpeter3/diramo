@@ -11,24 +11,27 @@
 #include <vector>
 
 #include "../inc/SDC.hpp"
+#include "util/BitIO.hpp"
 
 namespace diramo::SDCSerializer {
 
-    std::vector<std::uint8_t> build(const MultiplexDescription&);
-    std::vector<std::uint8_t> build (const Label&);
-    std::vector<std::uint8_t> build(const ConditionalAccess&);
-    std::vector<std::uint8_t> build(const MFNInformation&);
-    std::vector<std::uint8_t> build(const ScheduleDefinition&);
-    std::vector<std::uint8_t> build(const ApplicationInformation&);
-    std::vector<std::uint8_t> build(const AnnouncementSupportAndSwitching&);
-    std::vector<std::uint8_t> build(const RegionDefinition&);
-    std::vector<std::uint8_t> build(const TimeAndDate&);
-    std::vector<std::uint8_t> build(const AudioInformation&);
-    std::vector<std::uint8_t> build(const FACChannelParameters&);
-    std::vector<std::uint8_t> build(const OtherServices&);
-    std::vector<std::uint8_t> build(const LanguageAndCountry&);
-    std::vector<std::uint8_t> build(const DetailedRegionDefinition&);
-    std::vector<std::uint8_t> build(const PacketStreamFECParameters&);
-    std::vector<std::uint8_t> build(const Extension&);
+    BitIO build(const MultiplexDescription&);
+    BitIO build(const Label&);
+    BitIO build(const ConditionalAccess&);
+    BitIO build(const MFNInformation&);
+    BitIO build(const ScheduleDefinition&);
+    BitIO build(const ApplicationInformation&);
+    BitIO build(const AnnouncementSupportAndSwitching&);
+    BitIO build(const RegionDefinition&);
+    BitIO build(const TimeAndDate&);
+    BitIO build(const AudioInformation&);
+    BitIO build(const FACChannelParameters&);
+    BitIO build(const OtherServices&);
+    BitIO build(const LanguageAndCountry&);
+    BitIO build(const DetailedRegionDefinition&);
+    BitIO build(const PacketStreamFECParameters&);
+    BitIO build(const Extension&);
 
+    BitIO buildEntity(SDCDataEntity::Type type, bool versionFlag, const BitIO& body);
+    BitIO buildSDC(const SDC&);
 }

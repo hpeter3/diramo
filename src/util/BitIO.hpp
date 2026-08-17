@@ -31,6 +31,7 @@ public:
 
     // Write "stream" like
     void writeBits(std::uint64_t value, unsigned bitCount);
+    void writeBits(const BitIO& data);
     void writeByte(std::uint8_t value);
     //void writeBytes(const std::string& data); // might not be needed if we use string_view
     void writeBytes(std::string_view data);
@@ -111,9 +112,14 @@ public:
             // -Wsign-conversion
             return ((static_cast<unsigned>(buffer[byteIndex]) >> bitIndex) & 1U) != 0;
         } else {
-            //return (currentByte >> bitIndex) & 1U;
-            const unsigned currentBit = static_cast<unsigned>(bitsUsed - (index % 8));
-            return (currentByte >> currentBit) & 1U;
+            //return (currentByte >> bitIndex) & 1U; // OLD
+            
+            //const unsigned currentBit = static_cast<unsigned>(bitsUsed - (index % 8));
+            // potential bug if -1 is missing
+            // related to: void BitIO::writeBytes(const BitIO& data) fixed bug in BitIO.cpp
+            const unsigned currentBit = static_cast<unsigned>(bitsUsed - 1 - (index % 8));
+            //return (currentByte >> currentBit) & 1U; //
+            return ((static_cast<unsigned>(currentByte) >> currentBit) & 1U) != 0;
         }
     }
     template<typename T>

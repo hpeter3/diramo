@@ -304,10 +304,13 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 	const bool sdcMode = asInteger(requireField(channelParametersObject, "sdcMode", "channelParameters"), "channelParameters.sdcMode") != 0;
 	const auto mscMode = parseChannelMSCMode(asInteger(requireField(channelParametersObject, "mscMode", "channelParameters"), "channelParameters.mscMode"));
 	const auto& mscProtectionValue = asObject(requireField(channelParametersObject, "mscProtection", "channelParameters"), "channelParameters.mscProtection");
-
+	const auto& sdcValue = asObject(requireField(drmConfigObject, "sdc", "drmConfig"), "drmConfig.sdc");
+	
 	// count the number of "services" in the JSON
 	const auto& servicesValue = asArray(requireField(drmConfigObject, "services", "drmConfig"), "drmConfig.services");
 	const std::size_t dataComponentCount = countDataRefs(servicesValue);
+
+	config.sdc.AFSIndex = to_uint8(asInteger(requireField(sdcValue, "AFSIndex", "sdc"), "sdc.AFSIndex"), "sdc.AFSIndex");
 
 	config.fac.channel.layer = FAC::Channel::Layer::Base;
 	config.fac.channel.identity = FAC::Channel::Identity::FirstValid;

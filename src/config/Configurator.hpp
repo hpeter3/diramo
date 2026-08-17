@@ -24,6 +24,7 @@ struct MSCStreamConfig {
 
 struct DRMConfig {
 	FAC fac;
+	SDC sdc;
 	FACChannelParameters channelParameters;
 	MultiplexDescription multiplexDescription;
 	std::vector<Label> labels;

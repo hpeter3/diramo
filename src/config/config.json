@@ -1,15 +1,18 @@
 {
   "drmConfig": {
     "channelParameters": {
-      "robustnessMode": "C",
-      "spectrumOccupancy": 2,
-      "interleaverDepth": 1,
+      "robustnessMode": "B",
+      "spectrumOccupancy": 3,
+      "interleaverDepth": 0,
       "sdcMode": 1,
-      "mscMode": 0,
+      "mscMode": 1,
       "mscProtection": {
         "partA": 0,
-        "partB": 1
+        "partB": 0
       }
+    },
+    "sdc": {
+      "AFSIndex": 0
     },
     "mscStreams": [
       {

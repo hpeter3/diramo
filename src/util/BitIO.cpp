@@ -143,6 +143,13 @@ void BitIO::writeBits(std::uint64_t value, unsigned bitCount) {
     }
 }
 
+// TODO: verify
+void BitIO::writeBits(const BitIO& data) {
+    for (std::size_t i = 0; i < data.bitSize(); ++i) {
+        writeBit(data.getBit(i));
+    }
+}
+
 void BitIO::writeByte(std::uint8_t value) {
     if (bitsUsed == 0) {
         buffer.push_back(value);
@@ -175,7 +182,11 @@ void BitIO::writeBytes(std::string_view data) {
 
 // TODO: verify
 void BitIO::writeBytes(const BitIO& data) {
-    writeBytes(data.buffer);
+    //writeBytes(data.buffer);
+    // A BitIO is not necessarily byte-aligned
+    // practical issue with the previous one:
+    // Last character of the country and the label was missing + Dream showed a yellow "LED" on SDC instead of green :D
+    writeBits(data);
 }
 
 //TODO: Read (signed as well!)

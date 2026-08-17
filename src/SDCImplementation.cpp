@@ -9,9 +9,11 @@
 
 #include "SDCImplementation.hpp"
 #include "util/BitIO.hpp"
+#include <boost/crc.hpp>
+#include <iostream>
 
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const MultiplexDescription& multiplexDescription) {
+BitIO diramo::SDCSerializer::build(const MultiplexDescription& multiplexDescription) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.1 Multiplex description data entity - type 0
     if(multiplexDescription.streams.size() > 4 || multiplexDescription.streams.empty()) {
@@ -23,11 +25,16 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const MultiplexDescriptio
     }
 
     BitIO data;
-    std::uint8_t protection = 0;
-
+    //std::uint8_t protection = 0;
+    /*
     BitIO::setField(protection, MultiplexDescription::Layout::ProtectionLevelPartA, multiplexDescription.protectionLevelPartA);
     BitIO::setField(protection, MultiplexDescription::Layout::ProtectionLevelPartB, multiplexDescription.protectionLevelPartB);
-    data.writeByte(protection);
+    data.writeBits(protection, 2);*/
+
+
+    data.writeBits(multiplexDescription.protectionLevelPartA, 2);
+    data.writeBits(multiplexDescription.protectionLevelPartB, 2);
+
 
 
     /*
@@ -48,10 +55,10 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const MultiplexDescriptio
         data.writeBits(descriptor, MultiplexDescription::StreamDescription::BitLength);
     }
 
-    return data.data();
+    return data;
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const Label& label) {
+BitIO diramo::SDCSerializer::build(const Label& label) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.2 Label data entity - type 1
 
@@ -73,7 +80,7 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const Label& label) {
     BitIO::setField(fixedLayout, Label::Layout::ShortId, label.shortId);
     BitIO::setField(fixedLayout, Label::Layout::RFU, label.rfu);
 
-    data.writeByte(fixedLayout);
+    data.writeBits(fixedLayout,4);
 
     if(label.textControl.has_value()) {
         // const auto& textControl = *label.textControl;
@@ -96,10 +103,10 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const Label& label) {
     // check for <= 16 displayable characters
     data.writeBytes(label.label);
 
-    return data.data();
+    return data;
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const ConditionalAccess& conditionalAccess) {
+BitIO diramo::SDCSerializer::build(const ConditionalAccess& conditionalAccess) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.3 Conditional access parameters data entity - type 2
     if(conditionalAccess.shortId > 3) {
@@ -119,11 +126,11 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const ConditionalAccess& 
     // Write the conditional access data
     data.writeBytes(conditionalAccess.systemSpecificInformation);
 
-    return data.data();
+    return data;
 }
 
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const MFNInformation& mfnInformation) {
+BitIO diramo::SDCSerializer::build(const MFNInformation& mfnInformation) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.4 Alternative frequency signalling: Multiple frequency network information data entity - type 3
     if(mfnInformation.frequencies.size() < 1 || mfnInformation.frequencies.size() > 16) {
@@ -189,10 +196,10 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const MFNInformation& mfn
 
     }
 
-    return data.data();
+    return data;
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const ScheduleDefinition& scheduleDefinition) {
+BitIO diramo::SDCSerializer::build(const ScheduleDefinition& scheduleDefinition) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.5 Alternative frequency signalling: Schedule definition data entity - type 4
     if(scheduleDefinition.scheduleId == 0 || scheduleDefinition.scheduleId > 15)
@@ -218,10 +225,10 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const ScheduleDefinition&
     BitIO::setField(field, ScheduleDefinition::Layout::Duration, scheduleDefinition.duration);
     data.writeBits(field, ScheduleDefinition::FixedLayoutBits);
 
-    return data.data();
+    return data;
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const ApplicationInformation& applicationInformation) {
+BitIO diramo::SDCSerializer::build(const ApplicationInformation& applicationInformation) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.6 Application information data entity - type 5
 
@@ -291,11 +298,11 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const ApplicationInformat
 
     data.writeBytes(applicationInformation.applicationData);
 
-    return data.data();
+    return data;
 
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const AnnouncementSupportAndSwitching& announcementSupportAndSwitching) {
+BitIO diramo::SDCSerializer::build(const AnnouncementSupportAndSwitching& announcementSupportAndSwitching) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.7 Announcement support and switching data entity - type 6
 
@@ -336,11 +343,11 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const AnnouncementSupport
     BitIO::setField(field, AnnouncementSupportAndSwitching::Layout::AnnouncementSwitchingFlags, announcementSupportAndSwitching.switchingFlags.bits);
     data.writeBits(field, 28);
 
-    return data.data();
+    return data;
 
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const RegionDefinition& regionDefinition) {
+BitIO diramo::SDCSerializer::build(const RegionDefinition& regionDefinition) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.8 Alternative frequency signalling: Region definition data entity - type 7
 
@@ -386,10 +393,10 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const RegionDefinition& r
             throw std::invalid_argument("SDCSerializer::build: RegionDefinition cirafZones must be in the range of 1-85");
         data.writeByte(zone);
     }
-    return data.data();
+    return data;
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const TimeAndDate& time) {
+BitIO diramo::SDCSerializer::build(const TimeAndDate& time) {
     // ETSI ES 201 980 V4.3.1 
     // 6.4.3.9 Time and date information data entity - type 8
 
@@ -429,11 +436,11 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const TimeAndDate& time) 
         data.writeByte(offset);
     }
 
-    return data.data();
+    return data;
 }
 
 // this one is basically unused for now
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const AudioInformation& audio) { 
+BitIO diramo::SDCSerializer::build(const AudioInformation& audio) { 
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.10 Audio information data entity - type 9
 
@@ -483,10 +490,10 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const AudioInformation& a
 
     data.writeBytes(audio.codecSpecificConfig);
 
-    return data.data();
+    return data;
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const FACChannelParameters& fac) {
+BitIO diramo::SDCSerializer::build(const FACChannelParameters& fac) {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.11 FAC channel parameters data entity - type 10
 
@@ -552,18 +559,18 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const FACChannelParameter
     data.writeByte(static_cast<std::uint8_t>(field & 0xFF));
 
 
-    return data.data();
+    return data;
 }
 
 /*
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const OtherServices& other) {
+BitIO diramo::SDCSerializer::build(const OtherServices& other) {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.12 Alternative frequency signalling: Other services data entity - type 11
 
     // TODO!!!!!!
 }
 */
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const LanguageAndCountry& languageAndCountry) {
+BitIO diramo::SDCSerializer::build(const LanguageAndCountry& languageAndCountry) {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.13 Language and country data entity - type 12
 
@@ -613,11 +620,11 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const LanguageAndCountry&
 
     data.writeBits(field, LanguageAndCountry::FixedLayoutBits);
 
-    return data.data();
+    return data;
     
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const DetailedRegionDefinition& region) {
+BitIO diramo::SDCSerializer::build(const DetailedRegionDefinition& region) {
     // ETSI ES 201 980 V4.3.1
     //6.4.3.14 Alternative frequency signalling: detailed region definition data entity - type 13
 
@@ -657,10 +664,10 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const DetailedRegionDefin
         
         }
 
-        return data.data();
+        return data;
 }
 
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const PacketStreamFECParameters& fec) {
+BitIO diramo::SDCSerializer::build(const PacketStreamFECParameters& fec) {
     // ETSI ES 201 980 V4.3.1
     // 6.4.3.15 Packet stream FEC parameters data entity - type 14
 
@@ -694,14 +701,80 @@ std::vector<std::uint8_t> diramo::SDCSerializer::build(const PacketStreamFECPara
 
     data.writeBits(field, PacketStreamFECParameters::FixedLayoutBits);
 
-    return data.data();
+    return data;
 
     
 }
 /*
-std::vector<std::uint8_t> diramo::SDCSerializer::build(const Extension& extension) {
+BitIO diramo::SDCSerializer::build(const Extension& extension) {
     // ETSI ES 201 980 V4.3.1
     //6.4.3.16 Extension data entity - type 15
     // TODO: SDC.hpp!!!
 }
 */
+
+BitIO diramo::SDCSerializer::buildSDC(const SDC& sdc) {
+    if(sdc.AFSIndex > 15)
+        throw std::invalid_argument("SDCSerializer::buildSDC: AFSIndex exceeds 4 bits");
+
+    using CRC16boost = boost::crc_optimal<16, 0x1021, 0xFFFF, 0xFFFF, false, false>;
+
+    CRC16boost crc;
+
+    //const std::uint8_t afsIndex = sdc.AFSIndex & 0x0F;
+    const std::uint8_t afsIndex = sdc.AFSIndex;
+
+    crc.process_byte(afsIndex);
+
+    if(!sdc.data.empty()){
+        crc.process_bytes(sdc.data.data(), sdc.data.size());
+    }
+
+    const std::uint16_t crcValue = crc.checksum();
+
+    BitIO data;
+    data.writeBits(0, 4); // RFU
+    data.writeBits(afsIndex, 4);
+    data.writeBytes(sdc.data);
+    data.writeBits(crcValue, 16);
+
+    return data;
+}
+
+BitIO diramo::SDCSerializer::buildEntity(
+    SDCDataEntity::Type type,
+    bool versionFlag,
+    const BitIO& body)
+{
+    const std::size_t bodyBits = body.bitSize();
+
+    if(bodyBits < 4)
+        throw std::invalid_argument("SDCSerializer::buildEntity: body must be at least 4 bits");
+
+    if((bodyBits - 4) % 8 != 0)
+        throw std::invalid_argument("SDCSerializer::buildEntity: body length after initial 4 bits must be byte aligned");
+
+    const std::size_t bodyLength = (bodyBits - 4) / 8;
+
+    if(bodyLength > 0x7F)
+        throw std::invalid_argument("SDCSerializer::buildEntity: body length exceeds 7 bits");
+
+    const auto typeValue = static_cast<std::uint8_t>(type);
+
+    if(typeValue > 0x0F)
+        throw std::invalid_argument("SDCSerializer::buildEntity: type value exceeds 4 bits");
+
+    BitIO entity;
+
+    entity.writeBits(static_cast<std::uint8_t>(bodyLength), 7);
+    entity.writeBits(versionFlag ? 1 : 0, 1);
+    entity.writeBits(typeValue, 4);
+
+    // oh boy... 
+    // writeBits(BitIO) assumed that BitIO is always bit aligned..
+    // WRONG!!!
+    // check BitIO.cpp for fix
+    entity.writeBits(body);
+
+    return entity;
+}
