@@ -22,6 +22,27 @@ struct MSCStreamConfig {
 	std::vector<Component> components;
 };
 
+struct ApplicationConfig {
+    std::string packetMode;
+    std::string dataUnitIndicator;
+    std::uint8_t packetId = 0;
+    std::string applicationDomain;
+};
+
+struct ServiceConfig {
+	std::string id;
+	std::uint32_t serviceId = 0;
+	std::string label;
+	std::string country;
+	std::uint8_t languageCode = 0;
+	std::string language;
+	bool audioDataFlag = false;
+	std::uint8_t applicationIdentifier = 0;
+
+	ApplicationConfig application;
+	std::vector<std::string> dataRefs;
+};
+
 struct DRMConfig {
 	FAC fac;
 	SDC sdc;
@@ -30,6 +51,7 @@ struct DRMConfig {
 	std::vector<Label> labels;
 	std::vector<LanguageAndCountry> languageAndCountries;
 	std::vector<MSCStreamConfig> mscStreams;
+	std::vector<ServiceConfig> services;
 	std::string mdiURI;
 	bool crc = false;
 };

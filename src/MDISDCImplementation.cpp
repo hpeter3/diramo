@@ -8,6 +8,8 @@
 #include "MDISDCImplementation.hpp"
 #include "util/BitIO.hpp"
 #include "util/CRC16.h"
+#include <iostream>
+#include <iomanip>
 
 
 namespace diramo {
@@ -20,26 +22,50 @@ namespace diramo {
     TAG sdciTAG::build(const MultiplexDescription& multiplexDescription) {
         BitIO data;
 
-        std::uint8_t protection = 0;
-        BitIO::setField(protection, MultiplexDescription::Layout::ProtectionLevelPartA, multiplexDescription.protectionLevelPartA);
-        BitIO::setField(protection, MultiplexDescription::Layout::ProtectionLevelPartB, multiplexDescription.protectionLevelPartB);
+        //std::uint8_t protection = 0;
+        //BitIO::setField(protection, MultiplexDescription::Layout::ProtectionLevelPartA, multiplexDescription.protectionLevelPartA);
+        //BitIO::setField(protection, MultiplexDescription::Layout::ProtectionLevelPartB, multiplexDescription.protectionLevelPartB);
 
-        data.writeByte(protection);
+        //data.writeByte(protection);
 
+        data.writeBits(multiplexDescription.protectionLevelPartA, 2);
+        data.writeBits(multiplexDescription.protectionLevelPartB, 2);
         if(multiplexDescription.streams.size() > 4 || multiplexDescription.streams.empty()) {
             throw std::invalid_argument("sdciTAG::build: MSC stream count must be between 1 and 4");
         }
 
         for (const auto& stream : multiplexDescription.streams) {
-            std::uint32_t descriptor = 0;
-            BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartA, stream.dataLengthPartA);
-            BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartB, stream.dataLengthPartB);
-
-            data.writeBits(descriptor, MultiplexDescription::StreamDescription::BitLength);
+            if (stream.dataLengthPartA > 4095 || stream.dataLengthPartB > 4095) {
+                throw std::invalid_argument("sdciTAG::build: stream length exceeds 12 bits");
+            }
 
 
-        }
+            //std::uint32_t descriptor = 0;
+            //BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartA, stream.dataLengthPartA);
+            //BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartB, stream.dataLengthPartB);
+            data.writeBits(stream.dataLengthPartA, 12);
+            data.writeBits(stream.dataLengthPartB, 12);
 
+            if(data.bitSize() % 8 != 0) {
+                throw std::runtime_error("sdciTAG::build: data bit size is not a multiple of 8");
+            }
+
+            //data.writeBits(descriptor, MultiplexDescription::StreamDescription::BitLength);
+
+
+        }std::cerr << "sdci: ";
+
+for (const auto byte : data.data()) {
+    std::cerr << std::hex
+              << std::setw(2)
+              << std::setfill('0')
+              << static_cast<unsigned>(byte)
+              << ' ';
+}
+
+std::cerr << std::dec
+          << "(" << data.bitSize() << " bits)"
+          << std::endl;
         return TAG{"sdci", data.data()};
     }
 

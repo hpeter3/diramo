@@ -19,6 +19,7 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <boost/crc.hpp>
 
 // this kind of include is temporary!
 #include "../../DCPLayer.hpp"
@@ -28,6 +29,9 @@
 #include "../../FACImplementation.hpp"
 #include "../../SDCImplementation.hpp"
 #include "../../config/Configurator.hpp"
+#include "../../SlideShowEncoder.hpp"
+#include "../../MSCDataGroupEncoder.hpp"
+#include "../../MSCPacketEncoder.hpp"
 
 /*
  * Wireshark is needed for verifying
@@ -45,7 +49,7 @@
 */
 
 /*
-g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-align -Wcast-qual -Wold-style-cast -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wmissing-declarations -Wredundant-decls -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wuseless-cast -Woverloaded-virtual -Wnon-virtual-dtor -Wzero-as-null-pointer-constant -Wextra-semi -fsanitize=undefined test_400ms_AF.cpp ../../DCPLayer.cpp ../../util/BitIO.cpp ../../util/CRC16.cpp ../../util/CRC8.cpp ../../config/Configurator.cpp ../../FACImplementation.cpp ../../SDCImplementation.cpp -lboost_json
+g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-align -Wcast-qual -Wold-style-cast -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wmissing-declarations -Wredundant-decls -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wuseless-cast -Woverloaded-virtual -Wnon-virtual-dtor -Wzero-as-null-pointer-constant -Wextra-semi -fsanitize=undefined test_400ms_AF.cpp ../../DCPLayer.cpp ../../util/BitIO.cpp ../../util/CRC16.cpp ../../util/CRC8.cpp ../../config/Configurator.cpp ../../FACImplementation.cpp ../../SDCImplementation.cpp ../../SlideShowEncoder.cpp ../../MSCDataGroupEncoder.cpp ../../MSCPacketEncoder.cpp -lboost_json
 
 
 TODO: CMake or Makefile
@@ -77,14 +81,134 @@ std::uint8_t encodeRobustnessMode(diramo::FAC::RobustnessMode mode) {
 
     throw std::logic_error("invalid robustness mode");
 }
+namespace{
 
+
+
+std::uint16_t calculateTestCRC(
+    const std::uint8_t* data,
+    std::size_t size)
+{
+    using CRC16boost =
+        boost::crc_optimal<
+            16,
+            0x1021,
+            0xFFFF,
+            0xFFFF,
+            false,
+            false>;
+
+    CRC16boost crc;
+    crc.process_bytes(data, size);
+    return crc.checksum();
+}
+}
 int main() {
     const std::string destinationIP = "127.0.0.1";
     const std::uint16_t destinationPort = 3002;
 
     // Load configuration once.
     const diramo::DRMConfig config = diramo::Configurator::load("../../config/config.json");
+    const auto mot = diramo::SlideShowEncoder::encode("test.jpg");
 
+    if (mot.header.size() < 7)
+        throw std::runtime_error("MOT header is unexpectedly short");
+
+    std::cout << "MOT header: ";
+
+    for (std::size_t i = 0; i < mot.header.size(); ++i) {
+        std::cout
+            << std::hex
+            << std::setw(2)
+            << std::setfill('0')
+            << static_cast<unsigned>(mot.header[i])
+            << ' ';
+    }
+
+    std::cout << std::dec << '\n';
+
+    std::cout << "MOT header size: "
+            << mot.header.size()
+            << " bytes\n";
+
+    std::cout << "MOT body size: "
+            << mot.body.size()
+            << " bytes\n";
+
+    const auto mscGroups =
+    diramo::MSCDataGroupEncoder::encodeMOT(
+        mot.header,
+        mot.body,
+        0,  // TID
+        0   // continuity index
+    );
+
+    //std::size_t motGroupIndex = 0;
+
+    std::cout << "MSC data groups: "
+            << mscGroups.size()
+            << '\n';
+
+    for (std::size_t i = 0; i < mscGroups.size(); ++i) {
+        std::cout
+            << "  group "
+            << i
+            << ": "
+            << mscGroups[i].size()
+            << " bytes\n";
+    }
+    
+
+    for (std::size_t i = 0; i < mscGroups.size(); ++i) {
+        const auto& group = mscGroups.at(i);
+
+        if (group.size() < 11)
+            throw std::runtime_error("MSC group is too short");
+
+        const std::uint8_t dgType =
+            group[0] & 0x0F;
+
+        const std::uint8_t continuityIndex =
+            static_cast<std::uint8_t>((group[1] >> 4) & 0x0F);
+
+        const bool lastSegment =
+            (group[2] & 0x80U) != 0;
+
+        const std::uint16_t segmentNumber =
+            static_cast<std::uint16_t>(
+                ((static_cast<std::uint16_t>(group[2] & 0x7FU)) << 8) |
+                static_cast<std::uint16_t>(group[3]));
+
+        const std::size_t segmentLength =
+            (static_cast<std::size_t>(group[7] & 0x1FU) << 8) |
+            static_cast<std::size_t>(group[8]);
+
+        std::cout
+            << "DG " << i
+            << ": type=" << static_cast<unsigned>(dgType)
+            << " CI=" << static_cast<unsigned>(continuityIndex)
+            << " segment=" << segmentNumber
+            << " length=" << segmentLength
+            << " last=" << lastSegment
+            << '\n';
+
+        if (segmentLength + 11 != group.size())
+            throw std::runtime_error(
+                "MSC group size does not match segment length");
+
+        const std::uint16_t calculated =
+            calculateTestCRC(group.data(), group.size() - 2);
+
+        const std::uint16_t stored =
+            static_cast<std::uint16_t>(
+                (static_cast<std::uint16_t>(group[group.size() - 2]) << 8) |
+                static_cast<std::uint16_t>(group[group.size() - 1]));
+
+        if (calculated != stored)
+            throw std::runtime_error(
+                "CRC verification failed for group " +
+                std::to_string(i));
+    }
 
     if (config.fac.channel.robustnessMode == diramo::FAC::RobustnessMode::E) {
         std::cerr << "Mode E is not supported by this test yet." << std::endl;
@@ -111,9 +235,8 @@ int main() {
 
 
 
-    BitIO str0Data;
-    str0Data.writeBytes("It just werks :^)");
-
+    //BitIO str0Data;
+    //str0Data.writeBytes("It just werks :^)");
     const int sock = socket(AF_INET, SOCK_DGRAM, 0);
 
     if (sock < 0)
@@ -129,11 +252,11 @@ int main() {
         return 1;
     }
 
-
-
+    std::uint8_t mscContinuityIndex = 0;
+    std::size_t motGroupIndex = 0;
     std::uint32_t logicalFrameCount = 0;
     std::uint16_t sequenceNumber = 0;
-
+    std::cout << "Start"<< std::endl;
     constexpr auto framePeriod = std::chrono::milliseconds(400);
     auto nextFrameTime = std::chrono::steady_clock::now();
 
@@ -141,27 +264,169 @@ int main() {
 
     while (true) {
 
+
+        const auto& motGroup = mscGroups.at(motGroupIndex);
+
+        /*
+        BitIO str0Data;
+        str0Data.writeBytes(motGroup);*/
+
         BitIO dlfcData;
+        /*
+        "In the event that the maximum value is reached, the counter shall reset to zero …, FFFFFFE16 ,
+        FFFFFFFF16 , 00000000 16 , 0000000116 , …."
+        */
+        if(logicalFrameCount > 0xFFFFFFFF)
+            logicalFrameCount = 0;
+
         dlfcData.writeBits(logicalFrameCount, 32);
 
         const BitIO facData = diramo::FACImplementation::encode(config.fac);
         const BitIO multiplexDescriptionData = diramo::SDCSerializer::build(config.multiplexDescription);
+
+        // DEBUG
+        std::cout
+            << "MSC protection A: "
+            << static_cast<unsigned>(
+                config.multiplexDescription.protectionLevelPartA)
+            << "\nMSC protection B: "
+            << static_cast<unsigned>(
+                config.multiplexDescription.protectionLevelPartB)
+            << '\n';
+
+        for (std::size_t i = 0;
+            i < config.multiplexDescription.streams.size();
+            ++i) {
+
+            const auto& s =
+                config.multiplexDescription.streams.at(i);
+
+            std::cout
+                << "stream " << i
+                << ": A=" << s.dataLengthPartA
+                << " B=" << s.dataLengthPartB
+                << '\n';
+        }
         const BitIO labelData = diramo::SDCSerializer::build(config.labels.at(0));
         const BitIO languageAndCountryData = diramo::SDCSerializer::build(config.languageAndCountries.at(0));
 
+        // data entity 5 for data
+        // TODO: get that from config???
+        // const BitIO applicationInformationData = diramo::SDCSerializer::build(config.services.at(0), config.mscStreams.at(0));
+        diramo::ApplicationInformation applicationInformation;
 
-        std::cout << "MultiplexDescription: " << multiplexDescriptionData.bitSize() << " bits" << std::endl;
-        std::cout << "Label: " << labelData.bitSize() << " bits" << std::endl;
-        std::cout << "LanguageAndCountry: " << languageAndCountryData.bitSize() << " bits" << std::endl;
+        //applicationInformation.shortId = config.services.at(0).shortId;
+        applicationInformation.shortId = 0;
+        applicationInformation.streamId = 0;
+        applicationInformation.packetMode = diramo::ApplicationInformation::PacketMode::Packet;
+
+        diramo::ApplicationInformation::PacketDescriptor descriptor;
+
+        descriptor.dataUnitIndicator = diramo::ApplicationInformation::PacketDescriptor::DataUnitIndicator::DataUnits;
+        descriptor.packetId = config.services.at(0).application.packetId;
+        descriptor.enhancementFlag = false;
+        descriptor.applicationDomain = 1; // which is DAB, (0 is DRM) but we need it bcz of SLideShow
+
+        descriptor.packetLength = 255; // erm, this won't be 1 in actual transmission!!!
+
+        applicationInformation.descriptor = descriptor;
+        applicationInformation.applicationData = {0x00, 0x02};
+
+        //DEBUG
+        const auto mscPackets =
+            diramo::MSCPacketEncoder::encodeDataUnit(
+                motGroup,
+                descriptor.packetId,
+                mscContinuityIndex,
+                descriptor.packetLength);
+
+        for (const auto& packet : mscPackets) {
+            if (packet.size() !=
+                static_cast<std::size_t>(descriptor.packetLength) + 3U) {
+                throw std::runtime_error(
+                    "MSC packet has incorrect size");
+            }
+        }
+
+        BitIO str0Data;
+
+        /*for (const auto& packet : mscPackets) {
+            
+            str0Data.writeBytes(packet);
+        }       */    
+       
+        // DEBUG
+        for (std::size_t i = 0; i < mscPackets.size(); ++i) {
+            const auto& packet = mscPackets.at(i);
+
+            if (packet.size() !=
+                static_cast<std::size_t>(descriptor.packetLength) + 3U) {
+                throw std::runtime_error(
+                    "MSC packet has incorrect size");
+            }
+
+            std::cout
+                << "  packet "
+                << i
+                << ": "
+                << packet.size()
+                << " bytes"
+                << " header=0x"
+                << std::hex
+                << std::setw(2)
+                << std::setfill('0')
+                << static_cast<unsigned>(packet[0])
+                << std::dec
+                << '\n';
+
+            str0Data.writeBytes(packet);
+        }
+
+        mscContinuityIndex = static_cast<std::uint8_t>((mscContinuityIndex + mscPackets.size()) & 0x07U);
+        std::cout << "MOT group size: " << motGroup.size() << " bytes\n";
+        std::cout << "MSC packets: " << mscPackets.size() << '\n';
+
+        for (std::size_t i = 0; i < mscPackets.size(); ++i) {
+            std::cout
+                << "  packet "
+                << i
+                << ": "
+                << mscPackets.at(i).size()
+                << " bytes\n";
+        }
+
+        const BitIO applicationInformationData = diramo::SDCSerializer::build(applicationInformation);
+
+        std::cout << "Application Information: ";
+
+        for (const auto byte : applicationInformationData.data()) {
+            std::cout
+                << std::hex
+                << std::setw(2)
+                << std::setfill('0')
+                << static_cast<unsigned>(byte)
+                << ' ';
+        }
+
+        std::cout << std::dec << "\nApplication Information bits: " << applicationInformationData.bitSize() << '\n';
+
+        // data entity 9 for audio
+
+        // DEBUG
+        //std::cout << "MultiplexDescription: " << multiplexDescriptionData.bitSize() << " bits" << std::endl;
+        //std::cout << "Label: " << labelData.bitSize() << " bits" << std::endl;
+        //std::cout << "LanguageAndCountry: " << languageAndCountryData.bitSize() << " bits" << std::endl;
 
         const BitIO multiplexDescriptionEntity = diramo::SDCSerializer::buildEntity(diramo::SDCDataEntity::Type::MultiplexDescription, false, multiplexDescriptionData);
         const BitIO labelEntity = diramo::SDCSerializer::buildEntity(diramo::SDCDataEntity::Type::Label, false, labelData);
         const BitIO languageAndCountryEntity = diramo::SDCSerializer::buildEntity(diramo::SDCDataEntity::Type::LanguageAndCountry, false, languageAndCountryData);
-
+        const BitIO applicationInformationEntity = diramo::SDCSerializer::buildEntity(diramo::SDCDataEntity::Type::ApplicationInformation, false, applicationInformationData);
+        
         BitIO sdcEntities;
         sdcEntities.writeBytes(multiplexDescriptionEntity.data());
         sdcEntities.writeBytes(labelEntity.data());
         sdcEntities.writeBytes(languageAndCountryEntity.data());
+        sdcEntities.writeBytes(applicationInformationEntity.data());
 
         diramo::SDC sdc = config.sdc;
         sdc.data = sdcEntities.data();
@@ -169,12 +434,12 @@ int main() {
 
         const BitIO sdcData = diramo::SDCSerializer::buildSDC(sdc);
 
-        std::cout << "SDC: " << sdcData.size() << " bytes" << std::endl;
-        std:: cout << "SDC data: ";
-        for (const auto byte : sdcData.data()) {
+        //std::cout << "SDC: " << sdcData.size() << " bytes" << std::endl;
+        //std:: cout << "SDC data: ";
+        /*for (const auto byte : sdcData.data()) {
             std::cout << std::hex << std::setw(2) << std::setfill('0') << static_cast<unsigned>(byte) << ' ';
         }
-        std::cout << std::dec << std::endl;
+        std::cout << std::dec << std::endl;*/
 
         if (facData.bitSize() != 72) {
             close(sock);
@@ -187,7 +452,7 @@ int main() {
 
         // lol, it just works :DD
         if(logicalFrameCount % 3 == 0) {
-            std::cout << "Sending SDC TAG as well" << std::endl;
+            //std::cout << "Sending SDC TAG as well" << std::endl;
             MDIframe = {
             {"*ptr", ptrData.data()},
             {"dlfc", dlfcData.data()},
@@ -199,7 +464,7 @@ int main() {
         };
 
         } else {
-            std::cout << "Not sending SDC TAG" << std::endl;
+            //std::cout << "Not sending SDC TAG" << std::endl;
             MDIframe = {
             {"*ptr", ptrData.data()},
             {"dlfc", dlfcData.data()},
@@ -243,6 +508,10 @@ int main() {
 
         ++logicalFrameCount;
         ++sequenceNumber;
+
+        ++motGroupIndex;
+        if (motGroupIndex >= mscGroups.size())
+            motGroupIndex = 0;
 
         // Wait until the next 400 ms boundary
         // TODO: research needed: AT LEAST 400ms or avg 400ms, or a normal distribution around 400ms

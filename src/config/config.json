@@ -4,11 +4,11 @@
       "robustnessMode": "B",
       "spectrumOccupancy": 3,
       "interleaverDepth": 0,
-      "sdcMode": 1,
-      "mscMode": 1,
+      "sdcMode": 0,
+      "mscMode": 0,
       "mscProtection": {
         "partA": 0,
-        "partB": 0
+        "partB": 1
       }
     },
     "sdc": {
@@ -18,12 +18,12 @@
       {
         "id": "str0",
         "errorProtection": "EEP",
-        "bytesPerFrame": 200,
+        "bytesPerFrame": 1290,
         "components": [
           {
             "id": "text-1",
             "type": "data",
-            "bitrate": 4000
+            "bitrate": 25500
           }
         ]
       }
@@ -37,7 +37,14 @@
         "languageCode": 15,
         "language": "hun",
         "audioDataFlag": 1,
-        "applicationIdentifier": 0,
+        "applicationIdentifier": 4,
+        "application": {
+          "packetMode" : "packet",
+          "dataUnitIndicator" : "dataUnits",
+          "packetId" : 0,
+          "applicationDomain" : "DAB"
+
+        },
         "components": {
           "dataRef": [
             "text-1"

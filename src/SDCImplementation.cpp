@@ -11,6 +11,7 @@
 #include "util/BitIO.hpp"
 #include <boost/crc.hpp>
 #include <iostream>
+#include <iomanip>
 
 
 BitIO diramo::SDCSerializer::build(const MultiplexDescription& multiplexDescription) {
@@ -48,13 +49,33 @@ BitIO diramo::SDCSerializer::build(const MultiplexDescription& multiplexDescript
             throw std::invalid_argument("SDCSerializer::build: Stream data length parts exceed 12 bits");
         }
 
-        std::uint32_t descriptor = 0;
-        BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartA, stream.dataLengthPartA);
-        BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartB, stream.dataLengthPartB);
+        //std::uint32_t descriptor = 0;
+        //BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartA, stream.dataLengthPartA);
+        //BitIO::setField(descriptor, MultiplexDescription::StreamDescription::Layout::DataLengthPartB, stream.dataLengthPartB);
 
-        data.writeBits(descriptor, MultiplexDescription::StreamDescription::BitLength);
+        //data.writeBits(descriptor, MultiplexDescription::StreamDescription::BitLength);
+        data.writeBits(stream.dataLengthPartA, 12);
+        data.writeBits(stream.dataLengthPartB, 12);
     }
 
+
+    std::cerr << "sdci: ";
+
+for (const auto byte : data.data()) {
+    std::cerr
+        << std::hex
+        << std::setw(2)
+        << std::setfill('0')
+        << static_cast<unsigned>(byte)
+        << ' ';
+}
+
+std::cerr
+    << std::dec
+    << "(" << data.bitSize() << " bits)"
+    << std::endl;
+
+return data;
     return data;
 }
 

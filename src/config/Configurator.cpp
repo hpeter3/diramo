@@ -145,6 +145,8 @@ FAC::Channel::MSCMode parseChannelMSCMode(std::int64_t val) {
 
 // uhh
 // TODO: review the spec!
+
+/*
 FAC::Channel::ServiceConfiguration parseServiceConfiguration(std::size_t serviceCount, std::size_t dataComponentCount) {
 	if (serviceCount == 0) {
 		return FAC::Channel::ServiceConfiguration::Audio1;
@@ -172,7 +174,53 @@ FAC::Channel::ServiceConfiguration parseServiceConfiguration(std::size_t service
 	}
 	return FAC::Channel::ServiceConfiguration::Audio1;
 }
+*/
+FAC::Channel::ServiceConfiguration parseServiceConfiguration(
+    std::size_t audioServiceCount,
+    std::size_t dataServiceCount)
+{
+    if (audioServiceCount == 0) {
+        switch (dataServiceCount) {
+            case 1: return FAC::Channel::ServiceConfiguration::Data1;
+            case 2: return FAC::Channel::ServiceConfiguration::Data2;
+            case 3: return FAC::Channel::ServiceConfiguration::Data3;
+            case 4: return FAC::Channel::ServiceConfiguration::Data4;
+            default: throw std::invalid_argument("parseServiceConfiguration: invalid data service count");
+        }
+    }
 
+    if (audioServiceCount == 1) {
+        switch (dataServiceCount) {
+            case 0: return FAC::Channel::ServiceConfiguration::Audio1;
+            case 1: return FAC::Channel::ServiceConfiguration::Audio1Data1;
+            case 2: return FAC::Channel::ServiceConfiguration::Audio1Data2;
+            case 3: return FAC::Channel::ServiceConfiguration::Audio1Data3;
+            default: throw std::invalid_argument("parseServiceConfiguration: invalid data service count");
+        }
+    }
+
+    if (audioServiceCount == 2) {
+        switch (dataServiceCount) {
+            case 0: return FAC::Channel::ServiceConfiguration::Audio2;
+            case 1: return FAC::Channel::ServiceConfiguration::Audio2Data1;
+            case 2: return FAC::Channel::ServiceConfiguration::Audio2Data2;
+            default: throw std::invalid_argument("parseServiceConfiguration: invalid data service count");
+        }
+    }
+
+    if (audioServiceCount == 3) {
+        switch (dataServiceCount) {
+            case 0: return FAC::Channel::ServiceConfiguration::Audio3;
+            case 1: return FAC::Channel::ServiceConfiguration::Audio3Data1;
+            default: throw std::invalid_argument("parseServiceConfiguration: invalid data service count");
+        }
+    }
+
+    if (audioServiceCount == 4 && dataServiceCount == 0)
+        return FAC::Channel::ServiceConfiguration::Audio4;
+
+    throw std::invalid_argument("parseServiceConfiguration: unsupported service configuration");
+}
 FAC::Service::Language parseLanguageCode(std::int64_t val) {
 	if (val < 0 || val > 15)
 		throw std::runtime_error("Configurator: languageCode must be between 0 and 15");
@@ -271,6 +319,38 @@ std::string toText(const std::vector<std::uint8_t>& bytes) {
 }
 
 
+ApplicationConfig parseApplicationConfig(const boost::json::object& serviceObject) {
+	ApplicationConfig application;
+
+	const auto& applicationObject = asObject(requireField(serviceObject, "application", "data service"), "service.application");
+
+	application.packetMode = asString(requireField(applicationObject, "packetMode", "service.application"), 
+																		"service.application.packetMode");
+
+	if (application.packetMode != "packet")
+		throw std::runtime_error("Configurator: only packet application mode is currently supported");
+
+	application.dataUnitIndicator = asString(requireField(applicationObject, "dataUnitIndicator", "service.application"), 
+																				"service.application.dataUnitIndicator");
+
+	if (application.dataUnitIndicator != "singlePackets" && application.dataUnitIndicator != "dataUnits")
+		throw std::runtime_error("Configurator: invalid application.dataUnitIndicator");
+
+	application.packetId = to_uint8(asInteger(requireField(applicationObject, "packetId", "service.application"), 
+																				"service.application.packetId"),
+																				"service.application.packetId");
+
+	if (application.packetId > 3)
+		throw std::runtime_error("Configurator: application.packetId must be between 0 and 3");
+
+	application.applicationDomain = asString(requireField(applicationObject, "applicationDomain", "service.application"),
+																				"service.application.applicationDomain");
+
+	return application;
+}
+
+
+
 /*
  * TODO1: ProgrammeType conditional: 
  * Audio service: ProgrammeType
@@ -308,7 +388,7 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 	
 	// count the number of "services" in the JSON
 	const auto& servicesValue = asArray(requireField(drmConfigObject, "services", "drmConfig"), "drmConfig.services");
-	const std::size_t dataComponentCount = countDataRefs(servicesValue);
+	//const std::size_t dataComponentCount = countDataRefs(servicesValue);
 
 	config.sdc.AFSIndex = to_uint8(asInteger(requireField(sdcValue, "AFSIndex", "sdc"), "sdc.AFSIndex"), "sdc.AFSIndex");
 
@@ -320,7 +400,7 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 	config.fac.channel.interLeaver = interleaverDepth ? FAC::Channel::InterLeaver::Short : FAC::Channel::InterLeaver::Long;
 	config.fac.channel.mscMode = mscMode;
 	config.fac.channel.sdcMode = sdcMode ? FAC::Channel::SDCMode::Mode1 : FAC::Channel::SDCMode::Mode0;
-	config.fac.channel.serviceConfiguration = parseServiceConfiguration(servicesValue.size(), dataComponentCount);
+	//config.fac.channel.serviceConfiguration = parseServiceConfiguration(audioServiceCount, dataServiceCount);
 	config.fac.channel.reconfIndex = 0;
 	config.fac.channel.toggleFlag = false;
 	config.fac.channel.rfu = false;
@@ -332,7 +412,41 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 	for (std::size_t index = 0; index < servicesValue.size(); ++index) {
 		const auto& serviceObject = asObject(servicesValue[index], "services[]");
 
+		ServiceConfig serviceConfig;
+		serviceConfig.id = asString(requireField(serviceObject, "id", "service"), "service.id");
+		const std::string serviceIdText = asString(requireField(serviceObject, "serviceId", "service"), "service.serviceId");
+		serviceConfig.serviceId = static_cast<std::uint32_t>(std::stoul(serviceIdText, nullptr, 16)); // review
+		serviceConfig.label = asString(requireField(serviceObject, "label", "service"), "service.label");
+		serviceConfig.country = asString(requireField(serviceObject, "country", "service"), "service.country");
+		serviceConfig.languageCode = to_uint8(asInteger(requireField(serviceObject, "languageCode", "service"), "service.languageCode"), "service.languageCode");
+		serviceConfig.language = asString(requireField(serviceObject, "language", "service"), "service.language");
+		serviceConfig.audioDataFlag = asInteger(requireField(serviceObject, "audioDataFlag", "service"), "service.audioDataFlag") != 0;
+		serviceConfig.applicationIdentifier = parseApplicationIdentifier(asInteger(requireField(serviceObject, "applicationIdentifier", "service"), "service.applicationIdentifier"));
+
+		// only relevant for data services
+		if (serviceConfig.audioDataFlag) {
+			serviceConfig.application = parseApplicationConfig(serviceObject);
+			// dataRefs
+			const auto& components = asObject(requireField(serviceObject, "components", "service"), "service.components");
+			const auto* dataRefValue = components.if_contains("dataRef");
+			if (dataRefValue != nullptr) {
+				const auto& dataRefs = asArray(*dataRefValue, "service.components.dataRef");
+				// serviceConfig.dataRefs.reserve(dataRefArray.size());
+				
+				for (const auto& dataRef : dataRefs) {
+					serviceConfig.dataRefs.push_back(asString(dataRef, "service.components.dataRef[]"));
+				}	
+			
+			}
+		}
+
+
+
+		config.services.push_back(serviceConfig);
+
+
 		FAC::Service service;
+		/*
 		const std::string serviceIdText = asString(requireField(serviceObject, "serviceId", "service"), "service.serviceId");
 		service.serviceIdentifier = static_cast<std::uint32_t>(std::stoul(serviceIdText, nullptr, 16)); // review, this might be needed as a string
 		service.shortId = static_cast<std::uint8_t>(index & 0x03U);
@@ -340,6 +454,15 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 		service.language = parseLanguageCode(asInteger(requireField(serviceObject, "languageCode", "service"), "service.languageCode"));
 
 		const bool audioDataFlag = asInteger(requireField(serviceObject, "audioDataFlag", "service"), "service.audioDataFlag") != 0;
+		*/
+		
+		service.serviceIdentifier = serviceConfig.serviceId;
+		service.shortId = static_cast<std::uint8_t>(index & 0x03U);
+		service.audioCA = false;
+		service.language = parseLanguageCode(serviceConfig.languageCode);
+
+		const bool audioDataFlag = serviceConfig.audioDataFlag;
+		
 		// audioDataFlag==false means audio service!!!
 		if(!audioDataFlag)
 			throw std::runtime_error("Configurator: Audio isn't implemented yet");
@@ -364,6 +487,20 @@ DRMConfig buildConfigFromJson(const boost::json::value& root) {
 		config.labels.push_back(parseLabel(service.shortId, serviceObject));
 		config.languageAndCountries.push_back(parseLanguageAndCountry(service.shortId, serviceObject));
 	}
+
+	std::size_t audioServiceCount = 0;
+	std::size_t dataServiceCount = 0;
+
+	for (const auto& service : config.fac.services) {
+		if (service.dataService){
+			++dataServiceCount;
+		}
+		else {
+			++audioServiceCount;
+		}
+	}
+
+	config.fac.channel.serviceConfiguration = parseServiceConfiguration(audioServiceCount, dataServiceCount);
 
 	config.channelParameters.enhancementLayer = false;
 	config.channelParameters.robustnessMode = parseSDCRobustnessMode(robustnessModeText);

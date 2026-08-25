@@ -9,9 +9,10 @@
 #include "config/Configurator.hpp"
 #include "util/CRC8.hpp"
 #include <boost/crc.hpp>
-
+#include <iostream>
 #include <stdexcept>
-
+#include <cstddef>
+#include <iomanip>
 // TODO: ETSI ES 201 980 V4.3.1 6.3.6 repetition pattern!!
 
 namespace diramo {
@@ -71,6 +72,30 @@ void FACImplementation::validateService(const FAC::Service& service) {
 BitIO FACImplementation::encode(const FAC& fac) {
     validate(fac);
 
+    //DEBUG
+    std::cerr
+        << "FAC channel serviceConfiguration = "
+        << static_cast<unsigned>(fac.channel.serviceConfiguration)
+        << '\n';
+
+    std::cerr
+        << "FAC service count = "
+        << fac.services.size()
+        << '\n';
+
+    for (std::size_t i = 0; i < fac.services.size(); ++i) {
+        const auto& service = fac.services[i];
+
+        std::cerr
+            << "  FAC service " << i
+            << ": SID=0x"
+            << std::hex << service.serviceIdentifier
+            << std::dec
+            << " shortId=" << unsigned(service.shortId)
+            << " dataService=" << service.dataService
+            << " descriptor=" << unsigned(service.serviceDescriptor)
+            << '\n';
+    }
     BitIO bits;
     encodeChannel(bits, fac.channel);
 
@@ -105,7 +130,20 @@ BitIO FACImplementation::encode(const FAC& fac) {
     
     // another 4 bit alignment for mode E
     // here or in the FAC TAG builder
+    
+    //DEBUG
+    std::cerr << "Encoded FAC (" << bits.bitSize() << " bits): ";
 
+    for (const auto byte : bits.data()) {
+        std::cerr
+            << std::hex
+            << std::setw(2)
+            << std::setfill('0')
+            << static_cast<unsigned>(byte)
+            << ' ';
+    }
+
+    std::cerr << std::dec << '\n';
     return bits;
 }
 

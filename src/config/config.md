@@ -71,11 +71,15 @@
 - languageCode
 - language
 - programmeType (only if it's an Audio!!!)
-- applicationIdentifier (only if it's Data, for more info: ETSI TS 101 968 V1.4.1 4.2 FAC Application identifiers... we shall use '0' for now )
+- applicationIdentifier (only if it's Data, for more info: ETSI TS 101 968 V1.4.1 4.2 FAC Application identifiers... we shall use '4' for SlideShow )
 - audioDataFlag
 - serviceDescriptor
 - components
-
+- application
+  - packetMode: packet or Synchronous
+  - dataUnitIndicator: "singlePackets" or "dataUnits"
+  - packetId
+  - applicationDomain: "DAB" see: ETSI TS 101 499 V3.1.1 6.1
 
 ## MDI URI
 - mdiURI
