@@ -21,7 +21,7 @@ public:
     */
 
     static std::vector<std::vector<std::uint8_t>>
-    encodeDataUnit(const std::vector<std::uint8_t>& dataUnit, std::uint8_t packetId, std::uint8_t continuityIndex, std::uint8_t packetLength);
+    encodeDataUnit(const std::vector<std::uint8_t>& dataUnit, std::uint8_t packetId, std::uint8_t& continuityIndex, std::uint8_t packetLength);
 };
 
 }

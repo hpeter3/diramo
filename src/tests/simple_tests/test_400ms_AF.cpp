@@ -46,13 +46,21 @@
  * TODO: "Number of services" and the  repetition pattern
  * TODO: SDC (sdc_ every third, sdci_ every frame etc..) <--- DONE(mostly)
  * SDC: data entities 0,1 and 12 work flawlessly
+ * 
+ * DCPLayer: switch to boost CRC
 */
 
 /*
 g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-align -Wcast-qual -Wold-style-cast -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wimplicit-fallthrough -Wmissing-declarations -Wredundant-decls -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Wuseless-cast -Woverloaded-virtual -Wnon-virtual-dtor -Wzero-as-null-pointer-constant -Wextra-semi -fsanitize=undefined test_400ms_AF.cpp ../../DCPLayer.cpp ../../util/BitIO.cpp ../../util/CRC16.cpp ../../util/CRC8.cpp ../../config/Configurator.cpp ../../FACImplementation.cpp ../../SDCImplementation.cpp ../../SlideShowEncoder.cpp ../../MSCDataGroupEncoder.cpp ../../MSCPacketEncoder.cpp -lboost_json
 
 
-TODO: CMake or Makefile
+
+CMake:
+go to the top dir of the project (should be diramo) and run:
+cmake -S . -B build -DTEST=ON
+cmake --build build -j
+ctest --test-dir build -VV
+
 NOTE: actual release versions of Diramo shouldn't contain throws for obvious reasons
 
 Wireshark filter: dcp-tpl && !icmp
@@ -108,7 +116,13 @@ int main() {
     const std::uint16_t destinationPort = 3002;
 
     // Load configuration once.
-    const diramo::DRMConfig config = diramo::Configurator::load("../../config/config.json");
+    //const diramo::DRMConfig config = diramo::Configurator::load("../../config/config.json");
+    
+    #ifndef DIRAMO_CONFIG_FILE
+    #define DIRAMO_CONFIG_FILE "../../config/config.json"
+    #endif
+
+    const diramo::DRMConfig config = diramo::Configurator::load(DIRAMO_CONFIG_FILE);
     const auto mot = diramo::SlideShowEncoder::encode("test.jpg");
 
     if (mot.header.size() < 7)
@@ -252,7 +266,7 @@ int main() {
         return 1;
     }
 
-    std::uint8_t mscContinuityIndex = 0;
+    std::uint8_t drmPacketContinuityIndex = 0;
     std::size_t motGroupIndex = 0;
     std::uint32_t logicalFrameCount = 0;
     std::uint16_t sequenceNumber = 0;
@@ -265,11 +279,11 @@ int main() {
     while (true) {
 
 
-        const auto& motGroup = mscGroups.at(motGroupIndex);
+        const auto& drmDataUnit = mscGroups.at(motGroupIndex);
 
         /*
         BitIO str0Data;
-        str0Data.writeBytes(motGroup);*/
+        str0Data.writeBytes(drmDataUnit);*/
 
         BitIO dlfcData;
         /*
@@ -327,17 +341,18 @@ int main() {
         descriptor.enhancementFlag = false;
         descriptor.applicationDomain = 1; // which is DAB, (0 is DRM) but we need it bcz of SLideShow
 
-        descriptor.packetLength = 255; // erm, this won't be 1 in actual transmission!!!
+        descriptor.packetLength = 255; // 
 
         applicationInformation.descriptor = descriptor;
         applicationInformation.applicationData = {0x00, 0x02};
 
         //DEBUG
+        // drmPacketContinuityIndex
         const auto mscPackets =
             diramo::MSCPacketEncoder::encodeDataUnit(
-                motGroup,
+                drmDataUnit,
                 descriptor.packetId,
-                mscContinuityIndex,
+                drmPacketContinuityIndex,
                 descriptor.packetLength);
 
         for (const auto& packet : mscPackets) {
@@ -348,7 +363,20 @@ int main() {
             }
         }
 
+        // MSC
         BitIO str0Data;
+
+        /*
+        rewrite needed for SlideShow encoding and MSC related stuff:
+        this is for DAB MOT (DAB data group), 
+        but according to ETSI TS 101 968 V1.4.1 5.2.2 MOT over DRM 
+        these DAB MSC data groups are mapped directly to a DRM Data Unit
+
+        
+        "For DRM, each DAB MSC data group is mapped directly to a DRM data unit. The DRM data unit is split into packets
+        of any suitable size and transported using the DRM Packet Mode protocol (as specified in ETSI ES 201 980 [1]).
+        Figure 3 shows this procedure. "FF" and "LF" represent the state of the "first flag" and "last flag" bits for each packet."
+        */
 
         /*for (const auto& packet : mscPackets) {
             
@@ -359,10 +387,8 @@ int main() {
         for (std::size_t i = 0; i < mscPackets.size(); ++i) {
             const auto& packet = mscPackets.at(i);
 
-            if (packet.size() !=
-                static_cast<std::size_t>(descriptor.packetLength) + 3U) {
-                throw std::runtime_error(
-                    "MSC packet has incorrect size");
+            if (packet.size() != static_cast<std::size_t>(descriptor.packetLength) + 3U) {
+                throw std::runtime_error("MSC packet has incorrect size");
             }
 
             std::cout
@@ -382,8 +408,8 @@ int main() {
             str0Data.writeBytes(packet);
         }
 
-        mscContinuityIndex = static_cast<std::uint8_t>((mscContinuityIndex + mscPackets.size()) & 0x07U);
-        std::cout << "MOT group size: " << motGroup.size() << " bytes\n";
+        drmPacketContinuityIndex = static_cast<std::uint8_t>((drmPacketContinuityIndex + mscPackets.size()) & 0x07U);
+        std::cout << "DRM data unit size: " << drmDataUnit.size() << " bytes\n";
         std::cout << "MSC packets: " << mscPackets.size() << '\n';
 
         for (std::size_t i = 0; i < mscPackets.size(); ++i) {

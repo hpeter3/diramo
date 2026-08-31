@@ -77,7 +77,7 @@ std::vector<std::vector<std::uint8_t>>
 MSCPacketEncoder::encodeDataUnit(
     const std::vector<std::uint8_t>& dataUnit,
     std::uint8_t packetId,
-    std::uint8_t continuityIndex,
+    std::uint8_t& continuityIndex,
     std::uint8_t packetLength)
 {
     if (dataUnit.empty())
