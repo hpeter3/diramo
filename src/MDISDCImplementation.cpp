@@ -7,7 +7,8 @@
 
 #include "MDISDCImplementation.hpp"
 #include "util/BitIO.hpp"
-#include "util/CRC16.h"
+//#include "util/CRC16.h"
+#include <boost/crc.hpp>
 #include <iostream>
 #include <iomanip>
 
@@ -80,7 +81,11 @@ std::cerr << std::dec
 
         data.writeBytes(sdc.data);
 
-        sdc.crc = CCRC16::compute(data.data());
+        //sdc.crc = CCRC16::compute(data.data());
+        using CRC16boost = boost::crc_optimal<16, 0x1021, 0xFFFF, 0xFFFF, false, false>;
+        CRC16boost crc;
+        crc.process_bytes(data.data().data(), data.size());
+        sdc.crc = crc.checksum();
         data.writeBits(sdc.crc, 16);
 
 

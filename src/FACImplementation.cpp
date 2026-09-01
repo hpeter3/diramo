@@ -7,7 +7,7 @@
 
 #include "FACImplementation.hpp"
 #include "config/Configurator.hpp"
-#include "util/CRC8.hpp"
+//#include "util/CRC8.hpp"
 #include <boost/crc.hpp>
 #include <iostream>
 #include <stdexcept>

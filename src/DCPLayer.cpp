@@ -1,6 +1,7 @@
 #include "DCPLayer.hpp"
 #include "util/BitIO.hpp"
-#include "util/CRC16.h"
+//#include "util/CRC16.h"
+#include <boost/crc.hpp>
 
 // basically the AF layer is below the TAG layer
 // ETSI TS 102 820 V4.1.1 page 10 Figure 1
@@ -37,9 +38,15 @@ void DCPLayer::AFPacketGenerator(std::vector<uint8_t>& outval, const diramo::TAG
     valueBuffer.writeByte(AR); 
     valueBuffer.writeBytes("T");      // Protocol Type (Always "T")
     valueBuffer.writeBytes(payloadBuffer); // LEN bytes of payload
-    CCRC16 crc;
+    /*CCRC16 crc;
     std::uint16_t crcValue = crc.compute(valueBuffer.data());
-    valueBuffer.writeBits(crcValue, 16); // CRC16
+    valueBuffer.writeBits(crcValue, 16); // CRC16*/
+    using CRC16boost = boost::crc_optimal<16, 0x1021, 0xFFFF, 0xFFFF, false, false>;
+    CRC16boost crc;
+    crc.process_bytes(valueBuffer.data().data(), valueBuffer.size());
+    //crc.process_bytes(valueBuffer.data(), valueBuffer.size());
 
+    const std::uint16_t crcValue = crc.checksum();
+    valueBuffer.writeBits(crcValue, 16); // CRC16
     outval = valueBuffer.data();
 }
