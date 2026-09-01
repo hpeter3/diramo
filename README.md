@@ -13,4 +13,9 @@ cmake -S . -B build -DTEST=ON
 cmake --build build -j
 ctest --test-dir build -VV
 ```
-
+### Wireshark:
+select the loopback interface
+filter:
+```
+dcp-tpl && !icmp
+```
