@@ -4,7 +4,7 @@
 > ### This software is in a pre-alpha state and is not intended for production use yet.
 
 ## Prerequisites
-### Fedora 44:
+### Fedora 44/45:
 ```bash
 sudo dnf in boost-devel boost-json
 ```
