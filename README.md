@@ -1,5 +1,8 @@
 # Diramo - Open Source Digital Radio Mondiale Content Server
 
+> [!CAUTION]
+> ### This software is in a pre-alpha state and is not intended for production use yet.
+
 ## Prerequisites
 ### Fedora 44:
 ```bash
