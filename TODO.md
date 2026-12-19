@@ -7,6 +7,7 @@
 - review inc/SDC.hpp and inc/FAC.hpp
 - implement SDC data type 15
 - implement a signaling for the data rates (the actual rate can be seen in Dream, like: "71.96 kbps EEP AAC Mono")
+  - MSCCapacity.cpp
   - find out if it's fixed or derived from a combination of factors like MSC and SDC mode (16-QAM/64-QAM etc), MSC protection level, robustness mode, spectrum occupancy etc.
 - review BitIO.cpp and .hpp (mainly the templates needs some verifying if it's actually doing what its supposed to do)
 - DRM time, timestamps

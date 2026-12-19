@@ -1,3 +1,10 @@
+/*
+ * TAGitems.hpp
+ * Author: Peter Adam Homolya
+ * Purpose: helper for TAG items
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 #pragma once
 #include <string>
 #include <cstdint>

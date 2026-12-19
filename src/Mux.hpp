@@ -2,7 +2,7 @@
  * Mux.hpp
  * Author: Peter Adam Homolya
  * Purpose: Implementing the DRM multiplex
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #pragma once

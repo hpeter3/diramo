@@ -2,7 +2,7 @@
 * FACImplementation.hpp
 * Author: Peter Adam Homolya
 * Purpose: Implementation of FAC.hpp according to ETSI ES 201 980 V4.3.1
-* SPDX-License-Identifier: <TODO>
+* SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #pragma once

@@ -2,7 +2,7 @@
 * BitIO.cpp
 * Author: Peter Adam Homolya
 * Purpose: Helper for various bit operations like writing  multiple bits/bytes or reading
-* SPDX-License-Identifier: <TODO>
+* SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include "BitIO.hpp"

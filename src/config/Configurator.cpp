@@ -1,3 +1,10 @@
+/*
+ * Configurator.cpp
+ * Author: Peter Adam Homolya
+ * Purpose: parsing and validating a JSON config for the content server and provide the data for other components in the codebase
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 #include "Configurator.hpp"
 
 #include <boost/json.hpp>

@@ -2,7 +2,7 @@
 * CRC16.cpp
 * Author: Peter Adam Homolya
 * Purpose: Implementing CRC16-CCIT (ETSI ES 201 980 V4.3.1 Annex D)
-* SPDX-License-Identifier: <TODO>
+* SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include "CRC16.h"

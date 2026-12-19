@@ -2,7 +2,7 @@
  * test_CRC8.cpp
  * Author: Peter Adam Homolya
  * Purpose: Testing the CRC8 calculation
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include <iostream>

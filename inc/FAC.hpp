@@ -2,9 +2,10 @@
  * FAC.hpp
  * Authors: Ádám Kiss PhD, Peter Adam Homolya
  * Purpose: Representation of FAC (ETSI ES 201 980 V4.3.1)
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * All rights reserved. 2026
  */
+
 #pragma once
 #include<cstdint>
 #include <vector>

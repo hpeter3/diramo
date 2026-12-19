@@ -2,7 +2,7 @@
  * test_400ms_AF.cpp
  * Author: Peter Adam Homolya
  * Purpose: Testing the AF packet generation (sending AF packets every 400ms)
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include <cstdint>

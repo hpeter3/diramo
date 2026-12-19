@@ -2,7 +2,7 @@
  * test_CRC16.cpp
  * Author: Peter Adam Homolya
  * Purpose: Simple CRC16 test
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 // TODO: assertions

@@ -8,7 +8,7 @@
  * ETSI TS 102 349 
  * and https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1179_2760_01/SMCVB_KV11_DRM_Waveforms_UserManual_en_04.pdf
  *
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 

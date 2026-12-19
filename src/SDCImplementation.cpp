@@ -2,7 +2,7 @@
 * SDCImplementation.cpp
 * Author: Peter Adam Homolya
 * Purpose: Implementation of SDC.hpp (ETSI ES 201 980 V4.3.1 6.4 SDC)
-* SPDX-License-Identifier: <TODO>
+* SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #include <variant>

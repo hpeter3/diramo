@@ -2,7 +2,7 @@
  * MDISDCImplementation.hpp
  * Author: Peter Adam Homolya
  * Purpose: SDC implementation for ETSI TS 102 820 (robm, sdci and sdc_ TAGs)
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 #pragma once

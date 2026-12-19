@@ -2,7 +2,7 @@
  * test_BitIO_perf.cpp
  * Author: Peter Adam Homolya
  * Purpose: testing the performance of BitIO::writeBits implementations
- * SPDX-License-Identifier: <TODO>
+ * SPDX-License-Identifier: GPL-3.0-or-later
 */
 
 
